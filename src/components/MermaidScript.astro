@@ -1,0 +1,68 @@
+<script>
+  async function initMermaid() {
+    // 1. 先定义我们要找什么
+    const selectors = [
+      '.mermaid', 
+      'pre[data-language="mermaid"]', 
+      'pre > code.language-mermaid'
+    ];
+
+    // 2. 快速扫描页面 (这个操作极快，几乎不耗时)
+    const nodes = document.querySelectorAll(selectors.join(', '));
+    
+    // 🛑 关键优化：如果没找到图表，直接结束！
+    // 此时浏览器完全不会去下载 mermaid 的 JS 文件
+    if (nodes.length === 0) return;
+
+    // ⏳ 3. 只有真的有图表，才开始下载 Mermaid 库
+    // 显示一个 loading 状态或者占位符是个好习惯，但为了简单我们先直接加载
+    console.log('检测到 Mermaid 图表，开始加载渲染库...');
+    
+    // 使用动态导入 (Dynamic Import)
+    // 只有执行到这一行，浏览器才会去发起网络请求
+    const { default: mermaid } = await import('https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs');
+
+    // 4. 下面的逻辑保持不变
+    const elementsToRender = [];
+
+    for (const node of nodes) {
+      let content = '';
+      let replaceTarget = node;
+
+      if (node.tagName === 'PRE') {
+        const codeElement = node.querySelector('code');
+        content = codeElement ? (codeElement as HTMLElement).innerText : (node as HTMLElement).innerText;
+        replaceTarget = node;
+      } else {
+        content = (node as HTMLElement).innerText;
+      }
+      
+      content = content.trim();
+      if (!content.match(/^(graph|sequenceDiagram|gantt|classDiagram|gitGraph|erDiagram|journey|mindmap|pie)/)) {
+        continue;
+      }
+
+      const div = document.createElement('div');
+      div.classList.add('mermaid');
+      div.textContent = content;
+
+      replaceTarget.replaceWith(div);
+      elementsToRender.push(div);
+    }
+
+    // 5. 初始化并渲染
+    const isDark = document.documentElement.classList.contains('dark');
+    mermaid.initialize({
+      startOnLoad: false,
+      theme: isDark ? 'dark' : 'default',
+      securityLevel: 'loose',
+    });
+
+    if (elementsToRender.length > 0) {
+      await mermaid.run({ nodes: elementsToRender });
+    }
+  }
+
+  document.addEventListener('astro:page-load', initMermaid);
+  document.addEventListener('DOMContentLoaded', initMermaid);
+</script>
