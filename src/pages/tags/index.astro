@@ -1,0 +1,56 @@
+---
+import { getCollection } from "astro:content";
+import Layout from "../../layouts/Layout.astro";
+
+const posts = await getCollection("blog");
+
+// 统计标签和数量（处理标签数组）
+const tagMap = posts.reduce((acc, post) => {
+  const tags = post.data.tags || [];
+  tags.forEach(tag => {
+    if (!acc[tag]) {
+      acc[tag] = 0;
+    }
+    acc[tag]++;
+  });
+  return acc;
+}, {});
+
+// 转为数组方便排序
+const tags = Object.entries(tagMap)
+  .map(([name, count]) => ({
+    name,
+    count,
+  }))
+  .sort((a, b) => (b.count as number) - (a.count as number));
+---
+
+<Layout>
+  <div class="max-w-3xl mx-auto pt-2">
+    <p
+      class="text-sm font-semibold mb-2 flex items-center gap-1 text-clay-500 dark:text-clay-300"
+    >
+      <span class="font-bold">TAGS</span>
+    </p>
+    
+    <div class="flex flex-wrap gap-3">
+      {tags.map((tag) => (
+        <a
+          href={`/tags/${encodeURIComponent(tag.name)}`}
+          class="text-sm inline-flex items-center px-4 py-2 rounded-full border border-gray-200 dark:border-gray-700 bg-stone-100/70 dark:bg-stone-800 hover:shadow-sm text-clay-700 dark:text-clay-300 hover:bg-stone-50 dark:hover:bg-stone-700 transition-all duration-300"
+        >
+          <!-- 标签前缀 -->
+          <span class="mr-2 text-clay-500 dark:text-clay-400">#</span>
+          
+          <!-- 标签名称 -->
+          <span class="mr-2">{tag.name}</span>
+          
+          <!-- 文章数量（小括号包裹） -->
+          <span class="text-xs text-gray-500 dark:text-gray-400">
+            ({tag.count})
+          </span>
+        </a>
+      ))}
+    </div>
+  </div>
+</Layout>
