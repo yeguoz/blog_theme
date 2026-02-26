@@ -1,0 +1,50 @@
+---
+import ArticleItem from "./ArticleItem.astro";
+import { getCollection } from "astro:content";
+const { tag, category } = Astro.props;
+let posts = await getCollection("blog");
+
+function dateSort(posts: any[]) {
+  posts.sort((a, b) => {
+    // order不存在则无穷大
+    const aOrder = a.data?.order ?? Infinity;
+    const bOrder = b.data?.order ?? Infinity;
+    // order存在 比较order
+    if (aOrder !== bOrder) {
+      return aOrder - bOrder;
+    }
+    // order相等/不存在 按日期倒序
+    return (
+      new Date(b.data.pubDate).getTime() - new Date(a.data.pubDate).getTime()
+    );
+  });
+}
+if (tag) {
+  posts = posts.filter((post) => post.data.tags?.includes(tag));
+}
+
+if (category) {
+  posts = posts.filter((post) => post.data.category === category);
+}
+
+dateSort(posts);
+---
+
+<div>
+  <ul class="space-y-2">
+    {
+      posts.map((post) => (
+        <li>
+          <ArticleItem
+            path={post.id}
+            title={post.data.title}
+            description={post.data.description}
+            category={post.data.category}
+            time={post.data.pubDate}
+            tags={post.data.tags}
+          />
+        </li>
+      ))
+    }
+  </ul>
+</div>
