@@ -122,4 +122,50 @@ const formattedDate = new Date(frontmatter.pubDate).toLocaleDateString(
   </Prose>
 
   <MermaidScript />
+
+   <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      const preTags = document.querySelectorAll("article pre");
+
+      preTags.forEach((pre) => {
+        const wrapper = document.createElement("div");
+        wrapper.className = "relative group";
+
+        const copyButton = document.createElement("button");
+        copyButton.className =
+          "absolute top-2 right-2 px-2 py-1 text-xs rounded opacity-0 transition-opacity duration-500 bg-stone-200 dark:bg-stone-700 text-stone-600 dark:text-stone-300 hover:bg-stone-300 dark:hover:bg-stone-600 hover:opacity-100";
+        copyButton.textContent = "copy";
+
+        copyButton.addEventListener("mouseenter", () => {
+          copyButton.style.opacity = "1";
+        });
+
+        copyButton.addEventListener("mouseleave", () => {
+          copyButton.style.opacity = "0";
+        });
+
+        copyButton.addEventListener("click", async (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          const code = pre.querySelector("code");
+          const text = code ? code.innerText : "";
+
+          try {
+            await navigator.clipboard.writeText(text);
+            copyButton.textContent = "Copied!";
+            setTimeout(() => {
+              copyButton.textContent = "copy";
+            }, 2000);
+          } catch (err) {
+            console.error("copy failed:", err);
+            copyButton.textContent = "Failed";
+          }
+        });
+
+        pre.parentNode?.insertBefore(wrapper, pre);
+        wrapper.appendChild(pre);
+        wrapper.appendChild(copyButton);
+      });
+    });
+  </script>
 </Layout>
