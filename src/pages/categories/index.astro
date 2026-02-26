@@ -1,0 +1,55 @@
+---
+import { getCollection } from "astro:content";
+import Layout from "../../layouts/Layout.astro";
+
+const posts = await getCollection("blog");
+
+// 统计分类和数量
+const categoryMap = posts.reduce((acc, post) => {
+  const category = post.data.category;
+  if (!category) return acc;
+
+  if (!acc[category]) {
+    acc[category] = 0;
+  }
+  acc[category]++;
+  return acc;
+}, {});
+
+// 转为数组方便排序
+const categories = Object.entries(categoryMap)
+  .map(([name, count]) => ({
+    name,
+    count,
+  }))
+  .sort((a, b) => (b.count as number) - (a.count as number));
+---
+
+<Layout>
+  <div class="max-w-3xl mx-auto pt-2">
+    <p
+      class="text-sm font-semibold mb-2 flex items-center gap-1 text-clay-500 dark:text-clay-300"
+    >
+      <span class="font-bold">CATEGORIES</span>
+    </p>
+
+    <div class="flex flex-wrap gap-4">
+      {
+        categories.map((category) => (
+          <a
+            href={`/categories/${encodeURIComponent(category.name)}`}
+            class="text-sm inline-flex items-center justify-between min-w-30 px-4 py-3 rounded-xl border border-gray-200 dark:border-gray-700 bg-stone-100/70 dark:bg-stone-800 hover:shadow-sm hover:bg-stone-50 dark:hover:bg-stone-700 transition-all duration-300"
+            style={{ width: "auto" }}
+          >
+            <h2 class="font-medium mr-4 text-clay-700 dark:text-clay-300">
+              {category.name}
+            </h2>
+            <span class="text-xs font-medium text-clay-500 dark:text-clay-400">
+              {category.count}
+            </span>
+          </a>
+        ))
+      }
+    </div>
+  </div>
+</Layout>
