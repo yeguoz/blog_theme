@@ -1,0 +1,125 @@
+---
+import Prose from "../components/Prose.astro";
+import Layout from "./Layout.astro";
+import MermaidScript from "../components/MermaidScript.astro";
+
+const { frontmatter } = Astro.props;
+
+// 格式化日期的辅助函数 (转为: 2024年2月8日)
+const formattedDate = new Date(frontmatter.pubDate).toLocaleDateString(
+  "zh-CN",
+  {
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+  },
+);
+---
+
+<Layout>
+  <Prose>
+    <h1
+      class="text-3xl md:text-4xl font-bold leading-tight tracking-tight mb-6 mt-2
+      text-stone-900 dark:text-stone-50
+      selection:bg-clay-200 dark:selection:bg-clay-900 selection:text-clay-900 dark:selection:text-clay-100"
+    >
+      {frontmatter.title}
+    </h1>
+
+    <div
+      class="flex flex-wrap items-center gap-4 text-sm text-stone-500 dark:text-stone-400 mb-6 font-mono"
+    >
+      {
+        frontmatter.category && (
+          <>
+            <div class="flex items-center gap-1.5 group">
+              <svg
+                class="w-4 h-4 text-clay-500 group-hover:text-clay-600 transition-colors"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                  d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"
+                />
+              </svg>
+
+              <a
+                href={`/categories/${frontmatter.category}`}
+                class="font-medium text-clay-600 dark:text-clay-400 hover:text-clay-800 dark:hover:text-clay-300 hover:underline underline-offset-4 decoration-clay-300 transition-all"
+              >
+                {frontmatter.category}
+              </a>
+            </div>
+
+            <span class="text-stone-300 dark:text-stone-600">|</span>
+          </>
+        )
+      }
+
+      <div class="flex items-center gap-1.5">
+        <svg
+          class="w-4 h-4"
+          fill="none"
+          stroke="currentColor"
+          viewBox="0 0 24 24"
+          xmlns="http://www.w3.org/2000/svg"
+        >
+          <path
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-width="2"
+            d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"
+          ></path>
+        </svg>
+        <time datetime={frontmatter.pubDate}>{formattedDate}</time>
+      </div>
+
+      <span class="text-stone-300 dark:text-stone-600">|</span>
+
+      <div class="flex items-center gap-1.5">
+        <svg
+          class="w-4 h-4"
+          fill="none"
+          stroke="currentColor"
+          viewBox="0 0 24 24"
+          xmlns="http://www.w3.org/2000/svg"
+        >
+          <path
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-width="2"
+            d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+        </svg>
+        <span>{frontmatter.minutesRead}</span>
+      </div>
+    </div>
+
+    <div class="flex flex-wrap gap-2 mb-10">
+      {
+        frontmatter.tags.map((tag: string) => (
+          <a
+            href={`/tags/${tag}`}
+            class="
+              px-2.5 py-1 text-xs font-medium rounded-md border transition-colors duration-200
+              bg-clay-50 text-clay-600 border-clay-100 hover:bg-clay-100 hover:text-clay-700
+              dark:bg-stone-800 dark:text-clay-400 dark:border-stone-700 dark:hover:bg-stone-700 dark:hover:text-clay-300
+            "
+          >
+            #{tag}
+          </a>
+        ))
+      }
+    </div>
+
+    <article>
+      <slot />
+    </article>
+  </Prose>
+
+  <MermaidScript />
+</Layout>
