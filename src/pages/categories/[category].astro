@@ -1,0 +1,41 @@
+---
+import { getCollection } from "astro:content";
+import Layout from "../../layouts/Layout.astro";
+import ArticleList from "../../components/ArticleList.astro";
+
+export async function getStaticPaths() {
+  const posts = await getCollection("blog");
+  // 收集所有唯一分类
+  const uniqueCategories = [
+    ...new Set(
+      posts.map((post) => post.data.category).filter(Boolean), // 过滤掉空分类
+    ),
+  ];
+
+  // 为每个分类生成路径，并计算该分类下的文章数量
+  return uniqueCategories.map((category) => {
+    const categoryPosts = posts.filter(
+      (post) => post.data.category === category,
+    );
+    return {
+      params: { category },
+      props: {
+        totalPosts: categoryPosts.length,
+        posts: categoryPosts,
+      },
+    };
+  });
+}
+
+const { category } = Astro.params;
+const { totalPosts } = Astro.props;
+---
+
+<Layout>
+  <p
+    class="text-sm font-semibold mb-2 flex items-center gap-1 text-clay-500 dark:text-clay-300"
+  >
+    共 <span class="font-bold">{totalPosts}</span> 篇文章
+  </p>
+  <ArticleList category={category} />
+</Layout>
