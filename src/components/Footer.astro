@@ -1,0 +1,23 @@
+---
+const currentYear = new Date().getFullYear();
+---
+
+<footer>
+  <div class="flex justify-center items-center h-14 text-sm mt-15">
+    <p>
+      © 2023 -
+      <span id="copyright-year">{currentYear}</span>
+      <span >YEGUO</span>
+    </p>
+  </div>
+</footer>
+
+<script is:inline>
+  document.addEventListener("astro:page-load", () => {
+    const yearElement = document.getElementById("copyright-year");
+    if (yearElement) {
+      const currentRealYear = new Date().getFullYear();
+      yearElement.textContent = currentRealYear;
+    }
+  });
+</script>
