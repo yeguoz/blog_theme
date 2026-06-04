@@ -4,6 +4,21 @@
 
 一个简洁的 Astro 博客主题，支持分类、标签、阅读时长、代码复制和 Mermaid 图表。示例文章已放在 `src/blog`，可直接用于截图展示。
 
+### 截图
+
+README 图片建议放在 `docs/readme/`，并用相对路径引用。
+
+![首页](docs/readme/index.png)
+![文章](docs/readme/post.png)
+
+### 功能特性
+
+1. 分类与标签页面
+2. 目录（Heading TOC）
+3. 阅读时长统计
+4. 代码块复制按钮
+5. Mermaid 图表支持
+
 ### 快速开始
 
 ```bash
@@ -46,11 +61,3 @@ src/
   layouts/         # 布局
   pages/           # 路由
 ```
-
-### 功能特性
-
-1. 分类与标签页面
-2. 目录（Heading TOC）
-3. 阅读时长统计
-4. 代码块复制按钮
-5. Mermaid 图表支持

@@ -4,6 +4,21 @@
 
 A minimalist Astro blog theme with categories, tags, reading time, code copy, and Mermaid diagrams. Sample posts are included in `src/blog` for screenshots.
 
+### Screenshots
+
+Place README images in `docs/readme/` and reference them with relative paths.
+
+![Home](docs/readme/index.png)
+![Post](docs/readme/post.png)
+
+### Features
+
+1. Categories and tags pages
+2. Table of contents for headings
+3. Reading time via remark plugin
+4. Code block copy button
+5. Mermaid diagram support
+
 ### Quick Start
 
 ```bash
@@ -46,11 +61,3 @@ src/
   layouts/         # Layouts
   pages/           # Routes
 ```
-
-### Features
-
-1. Categories and tags pages
-2. Table of contents for headings
-3. Reading time via remark plugin
-4. Code block copy button
-5. Mermaid diagram support
