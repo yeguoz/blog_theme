@@ -1,0 +1,439 @@
+<div
+  id="search-modal"
+  role="dialog"
+  aria-modal="true"
+  data-i18n-aria-label="search.dialogAria"
+  aria-label="Search posts"
+  hidden
+  class="fixed inset-0 z-50 flex items-start justify-center pt-[12vh] px-4
+    bg-black/25 dark:bg-black/55 backdrop-blur-xs"
+>
+  <div
+    id="search-panel"
+    class="w-full max-w-xl rounded-2xl overflow-hidden
+      bg-[var(--bg-surface)]
+      border border-[var(--border-subtle)]
+      shadow-xl shadow-black/10 dark:shadow-black/40"
+  >
+    <!-- Input Bar -->
+    <div
+      class="flex items-center gap-3 px-4 py-3.5 border-b border-[var(--border-subtle)]"
+    >
+      <svg
+        class="w-4 h-4 shrink-0 text-[var(--text-muted)]"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <circle cx="11" cy="11" r="8"></circle>
+        <path d="m21 21-4.3-4.3"></path>
+      </svg>
+
+      <input
+        id="search-input"
+        type="text"
+        inputmode="search"
+        autocomplete="off"
+        spellcheck="false"
+        data-i18n-placeholder="search.placeholder"
+        placeholder="Search title, tags, category, or content..."
+        class="flex-1 bg-transparent text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none"
+      />
+
+      <button
+        id="search-close"
+        type="button"
+        data-i18n-aria-label="search.closeAria"
+        aria-label="Close search"
+        class="px-1.5 py-0.5 rounded text-[11px] font-mono cursor-pointer
+          border border-[var(--border-subtle)]
+          text-[var(--text-muted)] hover:text-[var(--text-primary)]
+          bg-[var(--bg-page)] transition-colors"
+      >
+        ESC
+      </button>
+    </div>
+
+    <!-- Results List -->
+    <div
+      id="search-results"
+      class="max-h-[55vh] overflow-y-auto p-2 space-y-1"
+      role="listbox"
+      data-i18n-aria-label="search.resultsAria"
+      aria-label="Search results"
+    >
+    </div>
+
+    <!-- Footer Hints -->
+    <div
+      class="flex items-center justify-between px-4 py-2 text-[11px] font-mono
+        border-t border-[var(--border-subtle)]
+        bg-[var(--bg-page)]/60 text-[var(--text-muted)]"
+    >
+      <span id="search-status" data-i18n="search.typeToSearch"
+        >Type to search...</span
+      >
+      <span class="hidden sm:inline-flex items-center gap-3">
+        <span data-i18n="search.navigate">↑↓ Navigate</span>
+        <span data-i18n="search.open">↵ Open</span>
+      </span>
+    </div>
+  </div>
+</div>
+
+<script>
+  import { getActiveLocale, LOCALE_CHANGE_EVENT, t } from "../i18n/client";
+  import { formatLocalizedDate } from "../i18n/translations";
+
+  type SearchItem = {
+    slug: string;
+    title: string;
+    description: string;
+    category: string;
+    tags: string[];
+    pubDate: string;
+    pubDateIso?: string;
+    body: string;
+  };
+
+  let cachedIndex: SearchItem[] | null = null;
+  let fetchPromise: Promise<SearchItem[]> | null = null;
+
+  async function loadSearchIndex(): Promise<SearchItem[]> {
+    if (cachedIndex) return cachedIndex;
+    if (!fetchPromise) {
+      fetchPromise = fetch("/search-index.json")
+        .then((res) => {
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          return res.json() as Promise<SearchItem[]>;
+        })
+        .then((data) => {
+          cachedIndex = data;
+          return data;
+        })
+        .catch((err) => {
+          fetchPromise = null;
+          throw err;
+        });
+    }
+    return fetchPromise;
+  }
+
+  function escapeHtml(text: string): string {
+    return text
+      .replaceAll("&", "&amp;")
+      .replaceAll("<", "&lt;")
+      .replaceAll(">", "&gt;")
+      .replaceAll('"', "&quot;");
+  }
+
+  function highlight(text: string, terms: string[]): string {
+    const safe = escapeHtml(text);
+    if (terms.length === 0) return safe;
+    const escapedTerms = terms
+      .filter(Boolean)
+      .map((term) => term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+    if (escapedTerms.length === 0) return safe;
+    const regex = new RegExp(`(${escapedTerms.join("|")})`, "gi");
+    return safe.replace(
+      regex,
+      '<mark class="bg-clay-200/80 dark:bg-clay-800/70 text-[var(--text-primary)] rounded-xs px-0.5">$1</mark>',
+    );
+  }
+
+  function buildSnippet(item: SearchItem, terms: string[]): string {
+    if (terms.length === 0) return item.description;
+    const lowerDesc = item.description.toLowerCase();
+    if (terms.some((term) => lowerDesc.includes(term))) {
+      return item.description;
+    }
+    const lowerBody = item.body.toLowerCase();
+    for (const term of terms) {
+      const idx = lowerBody.indexOf(term);
+      if (idx !== -1) {
+        const start = Math.max(0, idx - 36);
+        const end = Math.min(item.body.length, idx + 84);
+        const prefix = start > 0 ? "…" : "";
+        const suffix = end < item.body.length ? "…" : "";
+        return `${prefix}${item.body.slice(start, end)}${suffix}`;
+      }
+    }
+    return item.description;
+  }
+
+  function searchPosts(items: SearchItem[], query: string): SearchItem[] {
+    const trimmed = query.trim().toLowerCase();
+    if (!trimmed) return items;
+
+    const terms = trimmed.split(/\s+/).filter(Boolean);
+
+    return items
+      .map((item) => {
+        const title = item.title.toLowerCase();
+        const desc = item.description.toLowerCase();
+        const cat = (item.category || "").toLowerCase();
+        const tags = (item.tags || []).join(" ").toLowerCase();
+        const body = (item.body || "").toLowerCase();
+
+        let score = 0;
+        for (const term of terms) {
+          let termMatched = false;
+          if (title.includes(term)) {
+            score += 10;
+            termMatched = true;
+          }
+          if (cat.includes(term)) {
+            score += 6;
+            termMatched = true;
+          }
+          if (tags.includes(term)) {
+            score += 5;
+            termMatched = true;
+          }
+          if (desc.includes(term)) {
+            score += 3;
+            termMatched = true;
+          }
+          if (body.includes(term)) {
+            score += 1;
+            termMatched = true;
+          }
+          if (!termMatched) return null;
+        }
+        return { item, score };
+      })
+      .filter((entry): entry is { item: SearchItem; score: number } =>
+        Boolean(entry),
+      )
+      .sort((a, b) => b.score - a.score)
+      .map((entry) => entry.item);
+  }
+
+  function initSearchModal() {
+    const modal = document.getElementById("search-modal");
+    const panel = document.getElementById("search-panel");
+    const input = document.getElementById(
+      "search-input",
+    ) as HTMLInputElement | null;
+    const resultsEl = document.getElementById("search-results");
+    const statusEl = document.getElementById("search-status");
+    const closeBtn = document.getElementById("search-close");
+
+    if (!modal || !input || !resultsEl || modal.dataset.bound === "true") {
+      return;
+    }
+    modal.dataset.bound = "true";
+
+    let activeIndex = -1;
+    let currentMatches: SearchItem[] = [];
+
+    const setActiveItem = (nextIndex: number) => {
+      const links = resultsEl.querySelectorAll<HTMLAnchorElement>(
+        "[data-search-result]",
+      );
+      if (links.length === 0) {
+        activeIndex = -1;
+        return;
+      }
+      activeIndex = (nextIndex + links.length) % links.length;
+      links.forEach((link, idx) => {
+        const selected = idx === activeIndex;
+        link.setAttribute("aria-selected", String(selected));
+        link.classList.toggle("bg-[var(--bg-surface-hover)]", selected);
+        if (selected) {
+          link.scrollIntoView({ block: "nearest" });
+        }
+      });
+    };
+
+    const renderList = (items: SearchItem[], query: string) => {
+      currentMatches = items;
+      const locale = getActiveLocale();
+      const terms = query
+        .trim()
+        .toLowerCase()
+        .split(/\s+/)
+        .filter(Boolean);
+
+      if (items.length === 0) {
+        resultsEl.innerHTML = `
+          <div class="py-10 text-center text-sm text-[var(--text-muted)]">
+            ${escapeHtml(t("search.noMatches", { query: query.trim() }, locale))}
+          </div>
+        `;
+        if (statusEl) statusEl.textContent = t("search.zeroResults", undefined, locale);
+        activeIndex = -1;
+        return;
+      }
+
+      resultsEl.innerHTML = items
+        .map((item) => {
+          const snippet = buildSnippet(item, terms);
+          const displayDate = item.pubDateIso
+            ? formatLocalizedDate(item.pubDateIso, locale)
+            : item.pubDate;
+          const tagHtml = item.tags
+            .slice(0, 4)
+            .map(
+              (tag) =>
+                `<span class="px-1.5 py-0.5 text-[10px] rounded border border-[var(--border-subtle)] bg-[var(--bg-page)] text-[var(--text-muted)]">#${highlight(tag, terms)}</span>`,
+            )
+            .join("");
+
+          return `
+            <a
+              href="/posts/${encodeURIComponent(item.slug)}"
+              role="option"
+              aria-selected="false"
+              data-search-result
+              class="block px-3.5 py-3 rounded-xl hover:bg-[var(--bg-surface-hover)] transition-colors duration-150"
+            >
+              <div class="flex items-center gap-2 text-[11px] font-mono text-[var(--text-muted)] mb-1">
+                <span>${escapeHtml(displayDate)}</span>
+                <span>·</span>
+                <span class="text-clay-600 dark:text-clay-400">${highlight(item.category, terms)}</span>
+              </div>
+              <div class="text-sm font-semibold text-[var(--text-primary)] leading-snug">
+                ${highlight(item.title, terms)}
+              </div>
+              <p class="mt-1 text-xs text-[var(--text-secondary)] line-clamp-2 leading-relaxed">
+                ${highlight(snippet, terms)}
+              </p>
+              ${tagHtml ? `<div class="mt-2 flex flex-wrap gap-1.5">${tagHtml}</div>` : ""}
+            </a>
+          `;
+        })
+        .join("");
+
+      if (statusEl) {
+        if (query.trim()) {
+          statusEl.textContent = t(
+            items.length === 1
+              ? "search.resultCountOne"
+              : "search.resultCountMany",
+            { count: items.length },
+            locale,
+          );
+        } else {
+          statusEl.textContent = t(
+            items.length === 1 ? "search.allPostsOne" : "search.allPostsMany",
+            { count: items.length },
+            locale,
+          );
+        }
+      }
+      setActiveItem(0);
+    };
+
+    const runSearch = async () => {
+      const query = input.value;
+      try {
+        if (!cachedIndex && statusEl) {
+          statusEl.textContent = t("search.loading");
+        }
+        const index = await loadSearchIndex();
+        const matches = searchPosts(index, query);
+        renderList(matches, query);
+      } catch (err) {
+        console.error("Search index load failed:", err);
+        resultsEl.innerHTML = `
+          <div class="py-10 text-center text-sm text-[var(--text-muted)]">
+            ${escapeHtml(t("search.loadFailedBody"))}
+          </div>
+        `;
+        if (statusEl) statusEl.textContent = t("search.loadFailed");
+      }
+    };
+
+    const openModal = () => {
+      modal.hidden = false;
+      document.body.style.overflow = "hidden";
+      input.focus();
+      input.select();
+      runSearch();
+    };
+
+    const closeModal = () => {
+      modal.hidden = true;
+      document.body.style.overflow = "";
+    };
+
+    document
+      .querySelectorAll<HTMLElement>("[data-search-trigger]")
+      .forEach((btn) => {
+        btn.addEventListener("click", (e) => {
+          e.preventDefault();
+          openModal();
+        });
+      });
+
+    closeBtn?.addEventListener("click", closeModal);
+
+    modal.addEventListener("click", (e) => {
+      if (panel && !panel.contains(e.target as Node)) {
+        closeModal();
+      }
+    });
+
+    input.addEventListener("input", runSearch);
+
+    input.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowDown") {
+        e.preventDefault();
+        setActiveItem(activeIndex + 1);
+      } else if (e.key === "ArrowUp") {
+        e.preventDefault();
+        setActiveItem(activeIndex - 1);
+      } else if (e.key === "Enter" && activeIndex >= 0) {
+        const selected = currentMatches[activeIndex];
+        if (selected) {
+          e.preventDefault();
+          window.location.href = `/posts/${encodeURIComponent(selected.slug)}`;
+        }
+      }
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        if (modal.hidden) {
+          openModal();
+        } else {
+          closeModal();
+        }
+        return;
+      }
+
+      if (
+        e.key === "/" &&
+        modal.hidden &&
+        !(
+          document.activeElement instanceof HTMLInputElement ||
+          document.activeElement instanceof HTMLTextAreaElement ||
+          (document.activeElement as HTMLElement | null)?.isContentEditable
+        )
+      ) {
+        e.preventDefault();
+        openModal();
+        return;
+      }
+
+      if (e.key === "Escape" && !modal.hidden) {
+        closeModal();
+      }
+    });
+
+    window.addEventListener(LOCALE_CHANGE_EVENT, () => {
+      if (!modal.hidden) {
+        runSearch();
+      }
+    });
+  }
+
+  initSearchModal();
+  document.addEventListener("astro:page-load", initSearchModal);
+</script>
