@@ -125,7 +125,9 @@ const formattedDate = new Date(frontmatter.pubDate).toLocaleDateString(
 
   <script>
     document.addEventListener("DOMContentLoaded", () => {
-      const preTags = document.querySelectorAll("article pre");
+      const preTags = document.querySelectorAll(
+        'article pre:not([data-language="mermaid"])',
+      );
 
       preTags.forEach((pre) => {
         const wrapper = document.createElement("div");

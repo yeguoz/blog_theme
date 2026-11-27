@@ -1,68 +1,219 @@
+<style is:global>
+  .mermaid-diagram svg {
+    max-width: 100%;
+    height: auto;
+    margin-inline: auto;
+  }
+</style>
+
 <script>
-  async function initMermaid() {
-    // 1. 先定义我们要找什么
-    const selectors = [
-      '.mermaid', 
-      'pre[data-language="mermaid"]', 
-      'pre > code.language-mermaid'
-    ];
+  type MermaidApi = {
+    initialize: (config: Record<string, unknown>) => void;
+    render: (
+      id: string,
+      text: string,
+    ) => Promise<{ svg: string; bindFunctions?: (element: Element) => void }>;
+  };
 
-    // 2. 快速扫描页面 (这个操作极快，几乎不耗时)
-    const nodes = document.querySelectorAll(selectors.join(', '));
-    
-    // 🛑 关键优化：如果没找到图表，直接结束！
-    // 此时浏览器完全不会去下载 mermaid 的 JS 文件
-    if (nodes.length === 0) return;
+  const MERMAID_CDNS = [
+    "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs",
+    "https://unpkg.com/mermaid@11/dist/mermaid.esm.min.mjs",
+  ];
 
-    // ⏳ 3. 只有真的有图表，才开始下载 Mermaid 库
-    // 显示一个 loading 状态或者占位符是个好习惯，但为了简单我们先直接加载
-    console.log('检测到 Mermaid 图表，开始加载渲染库...');
-    
-    // 使用动态导入 (Dynamic Import)
-    // 只有执行到这一行，浏览器才会去发起网络请求
-    const { default: mermaid } = await import('https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs');
+  let mermaidPromise: Promise<MermaidApi> | null = null;
+  let renderSeq = 0;
+  let themeObserverAttached = false;
 
-    // 4. 下面的逻辑保持不变
-    const elementsToRender = [];
-
-    for (const node of nodes) {
-      let content = '';
-      let replaceTarget = node;
-
-      if (node.tagName === 'PRE') {
-        const codeElement = node.querySelector('code');
-        content = codeElement ? (codeElement as HTMLElement).innerText : (node as HTMLElement).innerText;
-        replaceTarget = node;
-      } else {
-        content = (node as HTMLElement).innerText;
-      }
-      
-      content = content.trim();
-      if (!content.match(/^(graph|sequenceDiagram|gantt|classDiagram|gitGraph|erDiagram|journey|mindmap|pie)/)) {
-        continue;
-      }
-
-      const div = document.createElement('div');
-      div.classList.add('mermaid');
-      div.textContent = content;
-
-      replaceTarget.replaceWith(div);
-      elementsToRender.push(div as never);
+  async function loadMermaid(): Promise<MermaidApi> {
+    if (!mermaidPromise) {
+      mermaidPromise = (async () => {
+        let lastError: unknown;
+        for (const url of MERMAID_CDNS) {
+          try {
+            const mod = await import(/* @vite-ignore */ url);
+            return mod.default as MermaidApi;
+          } catch (err) {
+            lastError = err;
+          }
+        }
+        mermaidPromise = null;
+        throw lastError;
+      })();
     }
+    return mermaidPromise;
+  }
 
-    // 5. 初始化并渲染
-    const isDark = document.documentElement.classList.contains('dark');
+  function configureMermaid(mermaid: MermaidApi) {
+    const isDark = document.documentElement.classList.contains("dark");
     mermaid.initialize({
       startOnLoad: false,
-      theme: isDark ? 'dark' : 'default',
-      securityLevel: 'loose',
+      theme: isDark ? "dark" : "default",
+      securityLevel: "loose",
+      fontFamily: "inherit",
+      themeVariables: {
+        xyChart: isDark
+          ? {
+              backgroundColor: "transparent",
+              titleColor: "#f5f5f4",
+              xAxisTitleColor: "#d6d3d1",
+              xAxisLabelColor: "#d6d3d1",
+              xAxisTickColor: "#a8a29e",
+              xAxisLineColor: "#78716c",
+              yAxisTitleColor: "#d6d3d1",
+              yAxisLabelColor: "#d6d3d1",
+              yAxisTickColor: "#a8a29e",
+              yAxisLineColor: "#78716c",
+              plotColorPalette:
+                "#e58e72, #8be9fd, #50fa7b, #ffb86c, #bd93f9, #ff79c6",
+            }
+          : {
+              backgroundColor: "transparent",
+              titleColor: "#1c1917",
+              xAxisTitleColor: "#44403c",
+              xAxisLabelColor: "#57534e",
+              xAxisTickColor: "#78716c",
+              xAxisLineColor: "#a8a29e",
+              yAxisTitleColor: "#44403c",
+              yAxisLabelColor: "#57534e",
+              yAxisTickColor: "#78716c",
+              yAxisLineColor: "#a8a29e",
+              plotColorPalette:
+                "#C15C42, #3b82f6, #10b981, #f59e0b, #8b5cf6, #ec4899",
+            },
+      },
     });
+  }
 
-    if (elementsToRender.length > 0) {
-      await mermaid.run({ nodes: elementsToRender });
+  function collectMermaidContainers(): HTMLElement[] {
+    const selectors = [
+      'pre[data-language="mermaid"]',
+      "pre > code.language-mermaid",
+      ".mermaid:not([data-mermaid-source])",
+    ];
+
+    const rawNodes = Array.from(
+      document.querySelectorAll<HTMLElement>(selectors.join(", ")),
+    );
+
+    const containers: HTMLElement[] = [];
+
+    for (const node of rawNodes) {
+      if (!node.isConnected) continue;
+
+      let replaceTarget: HTMLElement = node;
+      let source = "";
+
+      if (node.tagName === "CODE" && node.parentElement?.tagName === "PRE") {
+        replaceTarget = node.parentElement;
+        source = node.textContent ?? "";
+      } else if (node.tagName === "PRE") {
+        const codeEl = node.querySelector("code");
+        source = (codeEl ?? node).textContent ?? "";
+      } else {
+        source = node.textContent ?? "";
+      }
+
+      source = source.trim();
+      if (!source) continue;
+
+      const wrapper = document.createElement("div");
+      wrapper.className =
+        "mermaid-diagram not-prose my-6 p-4 rounded-xl border border-stone-200/80 dark:border-stone-700/70 bg-clay-50/60 dark:bg-stone-800/60 overflow-x-auto flex justify-center";
+      wrapper.dataset.mermaidSource = source;
+
+      replaceTarget.replaceWith(wrapper);
+      containers.push(wrapper);
+    }
+
+    return containers;
+  }
+
+  function escapeHtml(text: string): string {
+    return text
+      .replaceAll("&", "&amp;")
+      .replaceAll("<", "&lt;")
+      .replaceAll(">", "&gt;");
+  }
+
+  async function renderContainers(
+    mermaid: MermaidApi,
+    containers: HTMLElement[],
+  ) {
+    if (containers.length === 0) return;
+
+    configureMermaid(mermaid);
+
+    for (const container of containers) {
+      const source = container.dataset.mermaidSource;
+      if (!source || !container.isConnected) continue;
+
+      const id = `mermaid-svg-${++renderSeq}`;
+      try {
+        const { svg, bindFunctions } = await mermaid.render(id, source);
+        container.innerHTML = svg;
+        bindFunctions?.(container);
+      } catch (err) {
+        // 清理 Mermaid 渲染失败时可能挂载到 body 的临时元素
+        document.getElementById(`d${id}`)?.remove();
+        console.error("Mermaid render failed:", err);
+        const message =
+          err instanceof Error ? err.message : "Failed to render diagram";
+        container.innerHTML = `
+          <div class="w-full text-left text-xs font-mono">
+            <p class="text-clay-600 dark:text-clay-400 font-semibold mb-2">Mermaid 渲染失败：${escapeHtml(message)}</p>
+            <pre class="p-3 rounded-lg bg-stone-100 dark:bg-stone-900 text-stone-700 dark:text-stone-300 overflow-x-auto whitespace-pre-wrap">${escapeHtml(source)}</pre>
+          </div>
+        `;
+      }
     }
   }
 
-  document.addEventListener('astro:page-load', initMermaid);
-  document.addEventListener('DOMContentLoaded', initMermaid);
+  function attachThemeObserver() {
+    if (themeObserverAttached) return;
+    themeObserverAttached = true;
+
+    let lastDark = document.documentElement.classList.contains("dark");
+    const observer = new MutationObserver(async () => {
+      const isDark = document.documentElement.classList.contains("dark");
+      if (isDark === lastDark) return;
+      lastDark = isDark;
+
+      const existing = Array.from(
+        document.querySelectorAll<HTMLElement>("[data-mermaid-source]"),
+      );
+      if (existing.length === 0) return;
+
+      try {
+        const mermaid = await loadMermaid();
+        await renderContainers(mermaid, existing);
+      } catch (err) {
+        console.error("Mermaid re-render on theme change failed:", err);
+      }
+    });
+
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["class"],
+    });
+  }
+
+  async function initMermaid() {
+    const newContainers = collectMermaidContainers();
+    if (newContainers.length === 0) return;
+
+    try {
+      const mermaid = await loadMermaid();
+      await renderContainers(mermaid, newContainers);
+      attachThemeObserver();
+    } catch (err) {
+      console.error("Mermaid library failed to load:", err);
+    }
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initMermaid, { once: true });
+  } else {
+    initMermaid();
+  }
+  document.addEventListener("astro:page-load", initMermaid);
 </script>
