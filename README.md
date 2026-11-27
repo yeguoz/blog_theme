@@ -2,7 +2,7 @@
 
 [English](README.md) | [中文](README.zh-CN.md)
 
-A minimalist Astro blog theme with categories, tags, reading time, code copy, and Mermaid diagrams. Sample posts are included in `src/blog` for screenshots.
+A minimalist Astro blog theme with categories, tags, reading time, code copy, and Mermaid diagrams. Sample posts are included in `src/content/blog` for screenshots.
 
 ### Screenshots
 
@@ -37,7 +37,7 @@ pnpm preview
 
 ### Add a Post
 
-Create a Markdown file in `src/blog`. Files prefixed with `_` are ignored.
+Create a Markdown file in `src/content/blog`. Files prefixed with `_` are ignored.
 
 ```md
 ---
@@ -56,7 +56,7 @@ draft: false
 
 ```
 src/
-  blog/            # Markdown posts
+  content/blog/    # Markdown posts
   components/      # UI components
   layouts/         # Layouts
   pages/           # Routes

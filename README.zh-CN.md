@@ -2,7 +2,7 @@
 
 [English](README.md) | [中文](README.zh-CN.md)
 
-一个简洁的 Astro 博客主题，支持分类、标签、阅读时长、代码复制和 Mermaid 图表。示例文章已放在 `src/blog`，可直接用于截图展示。
+一个简洁的 Astro 博客主题，支持分类、标签、阅读时长、代码复制和 Mermaid 图表。示例文章已放在 `src/content/blog`，可直接用于截图展示。
 
 ### 截图
 
@@ -37,7 +37,7 @@ pnpm preview
 
 ### 新增文章
 
-在 `src/blog` 中创建 Markdown 文件，以下划线 `_` 开头的文件会被忽略。
+在 `src/content/blog` 中创建 Markdown 文件，以下划线 `_` 开头的文件会被忽略。
 
 ```md
 ---
@@ -56,7 +56,7 @@ draft: false
 
 ```
 src/
-  blog/            # Markdown 文章
+  content/blog/    # Markdown 文章
   components/      # 组件
   layouts/         # 布局
   pages/           # 路由

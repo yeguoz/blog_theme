@@ -1,11 +1,13 @@
 ---
 title: "React Hooks in Practice: Patterns That Scale"
 pubDate: 2025-06-01
+updatedDate: 2025-06-18
 description: "Common hook patterns for state, effects, and performance in modern React apps."
 author: "Yeguo"
 category: "Frontend"
 tags: ["react", "hooks", "state", "performance"]
 order: 1
+pinned: true
 draft: false
 ---
 
@@ -58,7 +60,15 @@ function useDebouncedValue<T>(value: T, delay = 300) {
 - Avoid re-creating callback props on every render.
 - Batch state updates when possible.
 
-> **Tip:** Use the React DevTools Profiler to find real bottlenecks before optimizing.
+> [!TIP]
+> Use the React DevTools Profiler to find real bottlenecks before optimizing.
+
+> [!NOTE] Complexity Intuition
+> For a component tree with $N$ nodes, memoizing expensive derivations reduces recomputation cost from $O(N \cdot k)$ to amortized $O(1)$ on unchanged inputs:
+>
+> $$
+> T_{\text{render}} = T_{\text{diff}}(N) + \sum_{i=1}^{m} \mathbb{I}[\Delta_i \neq 0] \cdot c_i
+> $$
 
 ## Reference Flow
 
