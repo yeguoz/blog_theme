@@ -1,0 +1,58 @@
+---
+title: "Interactive MDX Islands: React, Vue & Svelte Together"
+pubDate: 2025-06-20
+description: "Embed live React, Vue, and Svelte interactive widgets directly inside an Astro MDX post with partial hydration."
+author: "Yeguo"
+category: "Frontend"
+tags: ["mdx", "react", "vue", "svelte", "astro"]
+order: 2
+draft: false
+---
+
+import ReactReadingEstimator from "../../components/demos/ReactReadingEstimator.tsx";
+import VueTintPlayground from "../../components/demos/VueTintPlayground.vue";
+import SvelteChecklist from "../../components/demos/SvelteChecklist.svelte";
+
+Astro's **Islands Architecture** lets you write normal Markdown prose with zero JavaScript overhead while hydrating individual **React**, **Vue**, and **Svelte** components right inside `.mdx` posts.
+
+> [!TIP]
+> Each widget below uses `client:visible`, so its framework runtime is only hydrated when the reader scrolls it into view.
+
+## 1. React Component (`client:visible`)
+
+Adjust the word count or reading speed sliders below to estimate reading time dynamically:
+
+<ReactReadingEstimator client:visible />
+
+```mdx
+import ReactReadingEstimator from "../../components/demos/ReactReadingEstimator.tsx";
+
+<ReactReadingEstimator client:visible />
+```
+
+## 2. Vue Component (`client:visible`)
+
+Experiment with accent tint opacity using modern CSS `color-mix()` — automatically synced with whichever blog palette you picked:
+
+<VueTintPlayground client:visible />
+
+```mdx
+import VueTintPlayground from "../../components/demos/VueTintPlayground.vue";
+
+<VueTintPlayground client:visible />
+```
+
+## 3. Svelte 5 Component (`client:visible`)
+
+Toggle items or add your own custom task in this Svelte 5 runes (`$state` / `$derived`) checklist:
+
+<SvelteChecklist client:visible />
+
+```mdx
+import SvelteChecklist from "../../components/demos/SvelteChecklist.svelte";
+
+<SvelteChecklist client:visible />
+```
+
+> [!NOTE]
+> Because every widget reads this theme's semantic CSS tokens (`--bg-surface`, `--border-subtle`, `--color-clay-500`), all three frameworks seamlessly follow dark mode and all 5 palettes.

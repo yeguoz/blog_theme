@@ -3,7 +3,9 @@ import { formatPostDate, getPublishedPosts } from "../utils/posts";
 
 function stripMarkdown(markdown: string): string {
   return markdown
+    .replace(/^\s*(import|export)\s+.+$/gm, " ")
     .replace(/```[\s\S]*?```/g, " ")
+    .replace(/<[A-Z][A-Za-z0-9]*[^>]*\/>/g, " ")
     .replace(/`([^`]+)`/g, "$1")
     .replace(/!\[[^\]]*\]\([^)]*\)/g, " ")
     .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
