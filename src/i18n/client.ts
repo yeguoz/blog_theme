@@ -1,5 +1,5 @@
+import { SITE } from "../site.config";
 import {
-  DEFAULT_LOCALE,
   formatLocalizedDate,
   formatLocalizedReadingTime,
   formatMessage,
@@ -10,14 +10,24 @@ import {
 
 export const LOCALE_CHANGE_EVENT = "blog:locale-change";
 
+const ENABLED_LOCALES: readonly Locale[] =
+  SITE.i18n.locales.length > 0 ? SITE.i18n.locales : [SITE.i18n.defaultLocale];
+
+function isAllowedLocale(value: unknown): value is Locale {
+  return isLocale(value) && ENABLED_LOCALES.includes(value);
+}
+
 export function getActiveLocale(): Locale {
+  if (!SITE.i18n.enabled) {
+    return SITE.i18n.defaultLocale;
+  }
   const fromDom = document.documentElement.dataset.locale;
-  if (isLocale(fromDom)) return fromDom;
+  if (isAllowedLocale(fromDom)) return fromDom;
   try {
     const saved = localStorage.getItem("locale");
-    if (isLocale(saved)) return saved;
+    if (isAllowedLocale(saved)) return saved;
   } catch {}
-  return DEFAULT_LOCALE;
+  return SITE.i18n.defaultLocale;
 }
 
 export function t(
@@ -79,7 +89,7 @@ export function applyTranslationsToDOM(locale: Locale = getActiveLocale()) {
 }
 
 export function setActiveLocale(next: Locale) {
-  if (!isLocale(next)) return;
+  if (!SITE.i18n.enabled || !isAllowedLocale(next)) return;
   try {
     localStorage.setItem("locale", next);
   } catch {}
