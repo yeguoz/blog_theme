@@ -4,41 +4,48 @@ module.exports = {
   darkMode: 'selector',
   theme: {
     extend: {
-      colors: {
-        clay: {
-          50: '#fdf8f6',
-          100: '#fbeee9',
-          200: '#f6dcd5',
-          300: '#efbba0',
-          400: '#e58e72',
-          500: '#C15C42',
-          600: '#a94630',
-          700: '#8c3525',
-          800: '#752e22',
-          900: '#61281f',
-          950: '#35120d',
-        },
-      },
-      typography: ({ theme }) => ({
+      typography: () => ({
         DEFAULT: {
           css: {
+            '--tw-prose-body': 'var(--text-secondary)',
+            '--tw-prose-headings': 'var(--text-primary)',
+            '--tw-prose-lead': 'var(--text-secondary)',
+            '--tw-prose-links': 'var(--color-clay-500)',
+            '--tw-prose-bold': 'var(--text-primary)',
+            '--tw-prose-counters': 'var(--text-muted)',
+            '--tw-prose-bullets': 'var(--color-clay-500)',
+            '--tw-prose-hr': 'var(--border-subtle)',
+            '--tw-prose-quotes': 'var(--text-primary)',
+            '--tw-prose-quote-borders': 'var(--color-clay-500)',
+            '--tw-prose-captions': 'var(--text-muted)',
+            '--tw-prose-code': 'var(--color-clay-700)',
+            '--tw-prose-th-borders': 'var(--border-subtle)',
+            '--tw-prose-td-borders': 'var(--border-subtle)',
+
             a: {
-              color: theme('colors.clay.500'),
+              color: 'var(--color-clay-500)',
               '&:hover': {
-                color: theme('colors.clay.600'),
+                color: 'var(--color-clay-600)',
               },
               textDecoration: 'none',
             },
 
             hr: {
-              borderColor: theme('colors.stone.300'),
+              borderColor: 'var(--border-subtle)',
             },
 
             code: {
-              backgroundColor: theme('colors.clay.300'),
-              padding: '0.2em 0.4em',
-              borderRadius: '0.45rem',
+              backgroundColor: 'var(--bg-code-inline)',
+              color: 'var(--color-clay-700)',
+              padding: '0.18em 0.42em',
+              borderRadius: '0.4rem',
               fontWeight: '400',
+            },
+            'pre code': {
+              backgroundColor: 'transparent',
+              color: 'inherit',
+              padding: '0',
+              borderRadius: '0',
             },
             'code::before': {
               content: '""',
@@ -47,13 +54,12 @@ module.exports = {
               content: '""',
             },
 
-            // 引用块
             blockquote: {
               fontStyle: 'italic',
-              borderLeftWidth: '0.3em',
-              borderLeftColor: theme('colors.clay.500'),
+              borderLeftWidth: '0.25em',
+              borderLeftColor: 'var(--color-clay-500)',
+              color: 'var(--text-secondary)',
             },
-            // 引用块内容去引号
             'blockquote p:first-of-type::before': {
               content: '""',
             },
@@ -61,54 +67,80 @@ module.exports = {
               content: '""',
             },
 
-            // ul 圆点
             'ul > li::marker': {
-              color: theme('colors.clay.500'),
+              color: 'var(--color-clay-500)',
             },
-            
-            // 下划线
-            'u': {
-              color: theme('colors.clay.500'),
-              textDecorationColor: theme('colors.clay.500'),
+
+            u: {
+              color: 'var(--color-clay-500)',
+              textDecorationColor: 'var(--color-clay-500)',
             },
             del: {
-              color: theme('colors.clay.400'),
-              textDecoration: "line-through",
-              textDecorationColor: theme('colors.clay.500'),
-              textDecorationThickness: '0.2em',
+              color: 'var(--text-muted)',
+              textDecoration: 'line-through',
+              textDecorationColor: 'var(--color-clay-400)',
+              textDecorationThickness: '0.15em',
             },
             em: {
-              color: theme('colors.clay.500'),
+              color: 'var(--color-clay-600)',
               fontStyle: 'italic',
             },
-            // strong: {
-            //   color: theme('colors.clay.600'),
-            // },
-
-            // 强制变为黑色
             'table strong': {
-              color: theme('colors.black'),
+              color: 'var(--text-primary)',
             },
           },
         },
 
-        // dark mode
         invert: {
           css: {
+            '--tw-prose-invert-body': 'var(--text-secondary)',
+            '--tw-prose-invert-headings': 'var(--text-primary)',
+            '--tw-prose-invert-lead': 'var(--text-secondary)',
+            '--tw-prose-invert-links': 'var(--color-clay-400)',
+            '--tw-prose-invert-bold': 'var(--text-primary)',
+            '--tw-prose-invert-counters': 'var(--text-muted)',
+            '--tw-prose-invert-bullets': 'var(--color-clay-400)',
+            '--tw-prose-invert-hr': 'var(--border-subtle)',
+            '--tw-prose-invert-quotes': 'var(--text-primary)',
+            '--tw-prose-invert-quote-borders': 'var(--color-clay-400)',
+            '--tw-prose-invert-captions': 'var(--text-muted)',
+            '--tw-prose-invert-code': 'var(--color-clay-300)',
+            '--tw-prose-invert-th-borders': 'var(--border-subtle)',
+            '--tw-prose-invert-td-borders': 'var(--border-subtle)',
+
+            a: {
+              color: 'var(--color-clay-400)',
+              '&:hover': {
+                color: 'var(--color-clay-300)',
+              },
+            },
             code: {
-              color: theme('colors.black'),
+              backgroundColor: 'var(--bg-code-inline)',
+              color: 'var(--color-clay-300)',
+            },
+            'pre code': {
+              backgroundColor: 'transparent',
+              color: 'inherit',
+            },
+            blockquote: {
+              borderLeftColor: 'var(--color-clay-400)',
+              color: 'var(--text-secondary)',
+            },
+            'ul > li::marker': {
+              color: 'var(--color-clay-400)',
+            },
+            em: {
+              color: 'var(--color-clay-300)',
             },
             hr: {
-              borderColor: theme('colors.gray.700'),
+              borderColor: 'var(--border-subtle)',
             },
-            // 强制变为白色
             'table strong': {
-              color: theme('colors.white'),
+              color: 'var(--text-primary)',
             },
           },
         },
       }),
     },
   },
-}
-
+};

@@ -2,30 +2,208 @@
 @config "../../tailwind.config.js";
 @plugin '@tailwindcss/typography';
 
-:root {
-  /* 主题颜色变量 */
-  --bg-light: #f3e8db;
-  --bg-dark: #282A36;
-  --text-dark: #fff;
-  --colors-clay-300: #efbba0;
-  --colors-clay-500: #C15C42;  
+@theme {
+  --color-clay-50: #FDF8F6;
+  --color-clay-100: #FBEEE9;
+  --color-clay-200: #F6DCD5;
+  --color-clay-300: #EFBBA0;
+  --color-clay-400: #E58E72;
+  --color-clay-500: #C15C42;
+  --color-clay-600: #A94630;
+  --color-clay-700: #8C3525;
+  --color-clay-800: #752E22;
+  --color-clay-900: #61281F;
+  --color-clay-950: #35120D;
 }
 
-html,
-body {
-  margin: 0;
-  width: 100%;
-  height: 100%;
+/* Default palette: Classic Sand (classic) */
+:root,
+:root[data-palette="classic"] {
+  --bg-page: #F3E8DB;
+  --bg-surface: #FAF2E9;
+  --bg-surface-hover: #EADBCB;
+  --bg-code-inline: #EFE0D1;
+  --border-subtle: #E2D2C0;
+  --text-primary: #292524;
+  --text-secondary: #57534E;
+  --text-muted: #78716C;
+
+  --color-clay-50: #FDF8F6;
+  --color-clay-100: #FBEEE9;
+  --color-clay-200: #F6DCD5;
+  --color-clay-300: #EFBBA0;
+  --color-clay-400: #E58E72;
+  --color-clay-500: #C15C42;
+  --color-clay-600: #A94630;
+  --color-clay-700: #8C3525;
+  --color-clay-800: #752E22;
+  --color-clay-900: #61281F;
+  --color-clay-950: #35120D;
+}
+
+:root.dark,
+:root.dark[data-palette="classic"] {
+  --bg-page: #221D19;
+  --bg-surface: #2C2621;
+  --bg-surface-hover: #37302A;
+  --bg-code-inline: #382D26;
+  --border-subtle: #433A32;
+  --text-primary: #EFE8DF;
+  --text-secondary: #C4B9AD;
+  --text-muted: #94887C;
+}
+
+/* Soft Clay (clay) */
+:root[data-palette="clay"] {
+  --bg-page: #F3EFEA;
+  --bg-surface: #FAF7F4;
+  --bg-surface-hover: #ECE6DE;
+  --bg-code-inline: #EAE2D8;
+  --border-subtle: #E2DAD0;
+  --text-primary: #2F2A26;
+  --text-secondary: #59514B;
+  --text-muted: #877D75;
+
+  --color-clay-50: #FAF6F3;
+  --color-clay-100: #F3E7E0;
+  --color-clay-200: #E8D0C3;
+  --color-clay-300: #D9B29E;
+  --color-clay-400: #CC8A72;
+  --color-clay-500: #B5654D;
+  --color-clay-600: #9B513C;
+  --color-clay-700: #7E4130;
+  --color-clay-800: #653528;
+  --color-clay-900: #4F2B21;
+  --color-clay-950: #2E1812;
+}
+
+:root.dark[data-palette="clay"] {
+  --bg-page: #1E1C1A;
+  --bg-surface: #272421;
+  --bg-surface-hover: #312D29;
+  --bg-code-inline: #332D28;
+  --border-subtle: #3A3530;
+  --text-primary: #E6E0D8;
+  --text-secondary: #B8B0A6;
+  --text-muted: #8A8279;
+}
+
+/* 调色板 2：青苔淡纸 (sage) */
+:root[data-palette="sage"] {
+  --bg-page: #EEF2EE;
+  --bg-surface: #F6F9F6;
+  --bg-surface-hover: #E4EBE4;
+  --bg-code-inline: #E0E8E0;
+  --border-subtle: #D5DFD5;
+  --text-primary: #252D27;
+  --text-secondary: #4C584F;
+  --text-muted: #78867B;
+
+  --color-clay-50: #F4F8F5;
+  --color-clay-100: #E3EFE6;
+  --color-clay-200: #C7DEC9;
+  --color-clay-300: #A4C7AA;
+  --color-clay-400: #7AA887;
+  --color-clay-500: #517D63;
+  --color-clay-600: #3F6650;
+  --color-clay-700: #335241;
+  --color-clay-800: #294235;
+  --color-clay-900: #21352B;
+  --color-clay-950: #121F19;
+}
+
+:root.dark[data-palette="sage"] {
+  --bg-page: #191E1B;
+  --bg-surface: #222824;
+  --bg-surface-hover: #2B332E;
+  --bg-code-inline: #2A342E;
+  --border-subtle: #333E37;
+  --text-primary: #E2E8E3;
+  --text-secondary: #B2BEB5;
+  --text-muted: #7F8D83;
+}
+
+/* 调色板 3：雾蓝砚纸 (slate) */
+:root[data-palette="slate"] {
+  --bg-page: #EEF1F5;
+  --bg-surface: #F7F9FB;
+  --bg-surface-hover: #E3E9F0;
+  --bg-code-inline: #E0E6EE;
+  --border-subtle: #D4DCE6;
+  --text-primary: #232A33;
+  --text-secondary: #4B5664;
+  --text-muted: #778393;
+
+  --color-clay-50: #F4F7FA;
+  --color-clay-100: #E4ECF4;
+  --color-clay-200: #C8D9EA;
+  --color-clay-300: #A5C0DB;
+  --color-clay-400: #7EA3C7;
+  --color-clay-500: #517496;
+  --color-clay-600: #405E7C;
+  --color-clay-700: #344D66;
+  --color-clay-800: #2A3F53;
+  --color-clay-900: #223243;
+  --color-clay-950: #131E2A;
+}
+
+:root.dark[data-palette="slate"] {
+  --bg-page: #191D23;
+  --bg-surface: #222730;
+  --bg-surface-hover: #2B323D;
+  --bg-code-inline: #2A313D;
+  --border-subtle: #333B48;
+  --text-primary: #E1E6EC;
+  --text-secondary: #B0BBC8;
+  --text-muted: #7E8A99;
+}
+
+/* 调色板 4：松烟暖灰 (ink) */
+:root[data-palette="ink"] {
+  --bg-page: #F1F0ED;
+  --bg-surface: #F8F8F6;
+  --bg-surface-hover: #E7E5E1;
+  --bg-code-inline: #E5E3DE;
+  --border-subtle: #DAD7D1;
+  --text-primary: #262523;
+  --text-secondary: #52504C;
+  --text-muted: #827F79;
+
+  --color-clay-50: #F7F6F4;
+  --color-clay-100: #ECEAE6;
+  --color-clay-200: #D9D5CE;
+  --color-clay-300: #BEB8AE;
+  --color-clay-400: #9B9489;
+  --color-clay-500: #6E685F;
+  --color-clay-600: #555049;
+  --color-clay-700: #433F3A;
+  --color-clay-800: #35322E;
+  --color-clay-900: #292724;
+  --color-clay-950: #191816;
+}
+
+:root.dark[data-palette="ink"] {
+  --bg-page: #1B1B1A;
+  --bg-surface: #242422;
+  --bg-surface-hover: #2E2E2B;
+  --bg-code-inline: #2F2E2B;
+  --border-subtle: #383835;
+  --text-primary: #E4E3DF;
+  --text-secondary: #B4B2AC;
+  --text-muted: #85837D;
 }
 
 html {
-  /* 默认主题色 */
-  background-color: var(--bg-light);
-  /* 顺滑切换 */
-  transition: background-color 0.3s;
+  margin: 0;
+  width: 100%;
+  scroll-padding-top: 5rem;
+  background-color: var(--bg-page);
+  color: var(--text-primary);
+  transition: background-color 0.3s ease, color 0.3s ease;
 }
 
-.dark {
-  background-color: var(--bg-dark);
-  color: var(--text-dark);
+body {
+  margin: 0;
+  width: 100%;
+  min-height: 100vh;
 }
