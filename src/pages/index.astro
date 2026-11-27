@@ -1,11 +1,24 @@
 ---
 import ArticleList from "../components/ArticleList.astro";
 import Layout from "../layouts/Layout.astro";
+import { SITE } from "../site.config";
+import { getPublishedPosts } from "../utils/posts";
 
-// Welcome to Astro! Wondering what to do next? Check out the Astro documentation at https://docs.astro.build
-// Don't want to use any of this? Delete everything in this file, the `assets`, `components`, and `layouts` directories, and start fresh.
+const allPosts = await getPublishedPosts();
+const pageSize = Math.max(1, SITE.pagination.pageSize);
+const usePagination = SITE.pagination.enabled;
+const totalPages = usePagination
+  ? Math.max(1, Math.ceil(allPosts.length / pageSize))
+  : 1;
+const pagePosts = usePagination ? allPosts.slice(0, pageSize) : allPosts;
 ---
 
 <Layout>
-  <ArticleList />
+  <ArticleList
+    posts={pagePosts}
+    currentPage={usePagination ? 1 : undefined}
+    totalPages={usePagination ? totalPages : undefined}
+    infiniteScroll={!usePagination}
+    batchSize={pageSize}
+  />
 </Layout>

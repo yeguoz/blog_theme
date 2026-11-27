@@ -1,40 +1,70 @@
 ---
 import ArticleItem from "./ArticleItem.astro";
-import { getPublishedPosts } from "../utils/posts";
+import Pagination from "./Pagination.astro";
+import { getPublishedPosts, type BlogPost } from "../utils/posts";
 
 interface Props {
   tag?: string;
   category?: string;
+  posts?: BlogPost[];
+  currentPage?: number;
+  totalPages?: number;
+  infiniteScroll?: boolean;
+  batchSize?: number;
 }
 
-const { tag, category } = Astro.props;
-let posts = await getPublishedPosts();
+const {
+  tag,
+  category,
+  posts: providedPosts,
+  currentPage,
+  totalPages,
+  infiniteScroll = false,
+  batchSize = 5,
+} = Astro.props;
 
-if (tag) {
-  posts = posts.filter((post) => post.data.tags?.includes(tag));
+let posts = providedPosts ?? (await getPublishedPosts());
+
+if (!providedPosts) {
+  if (tag) {
+    posts = posts.filter((post) => post.data.tags?.includes(tag));
+  }
+  if (category) {
+    posts = posts.filter((post) => post.data.category === category);
+  }
 }
 
-if (category) {
-  posts = posts.filter((post) => post.data.category === category);
-}
+const safeBatch = Math.max(1, batchSize);
+const enableInfinite = infiniteScroll && posts.length > safeBatch;
 ---
 
-<div>
+<div
+  data-infinite-list={enableInfinite ? "true" : undefined}
+  data-batch-size={enableInfinite ? safeBatch : undefined}
+>
   {
     posts.length > 0 ? (
       <ul class="space-y-2">
-        {posts.map((post) => (
-          <li>
-            <ArticleItem
-              path={post.id}
-              title={post.data.title}
-              description={post.data.description}
-              category={post.data.category}
-              time={post.data.pubDate}
-              tags={post.data.tags ?? []}
-            />
-          </li>
-        ))}
+        {posts.map((post, index) => {
+          const initiallyHidden = enableInfinite && index >= safeBatch;
+          return (
+            <li
+              data-infinite-item={enableInfinite ? "true" : undefined}
+              hidden={initiallyHidden}
+              class={initiallyHidden ? "infinite-reveal" : undefined}
+            >
+              <ArticleItem
+                path={post.id}
+                title={post.data.title}
+                description={post.data.description}
+                category={post.data.category}
+                time={post.data.pubDate}
+                tags={post.data.tags ?? []}
+                pinned={Boolean(post.data.pinned)}
+              />
+            </li>
+          );
+        })}
       </ul>
     ) : (
       <p
@@ -45,4 +75,113 @@ if (category) {
       </p>
     )
   }
+
+  {
+    enableInfinite && (
+      <div
+        id="infinite-scroll-sentinel"
+        class="mt-6 py-4 text-center text-xs font-mono text-[var(--text-muted)]"
+      >
+        <span id="infinite-status-loading" data-i18n="page.loadingMore">
+          Loading more...
+        </span>
+        <span id="infinite-status-done" data-i18n="page.allLoaded" hidden>
+          All posts loaded
+        </span>
+      </div>
+    )
+  }
+
+  {
+    !enableInfinite && currentPage && totalPages && (
+      <Pagination currentPage={currentPage} totalPages={totalPages} />
+    )
+  }
 </div>
+
+<style>
+  .infinite-reveal {
+    animation: infiniteFadeIn 280ms ease-out both;
+  }
+
+  @keyframes infiniteFadeIn {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .infinite-reveal {
+      animation: none;
+    }
+  }
+</style>
+
+<script>
+  function initInfiniteScroll() {
+    const container = document.querySelector<HTMLElement>(
+      '[data-infinite-list="true"]',
+    );
+    const sentinel = document.getElementById("infinite-scroll-sentinel");
+    if (!container || !sentinel || container.dataset.bound === "true") return;
+    container.dataset.bound = "true";
+
+    const batchSize = Math.max(
+      1,
+      Number(container.dataset.batchSize || "5"),
+    );
+    const loadingEl = document.getElementById("infinite-status-loading");
+    const doneEl = document.getElementById("infinite-status-done");
+
+    const revealNextBatch = (): boolean => {
+      const hiddenItems = Array.from(
+        container.querySelectorAll<HTMLLIElement>(
+          'li[data-infinite-item="true"][hidden]',
+        ),
+      );
+      if (hiddenItems.length === 0) return false;
+
+      hiddenItems.slice(0, batchSize).forEach((item) => {
+        item.hidden = false;
+      });
+
+      const remaining = hiddenItems.length - Math.min(batchSize, hiddenItems.length);
+      if (remaining <= 0) {
+        if (loadingEl) loadingEl.hidden = true;
+        if (doneEl) doneEl.hidden = false;
+        return false;
+      }
+      return true;
+    };
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          const hasMore = revealNextBatch();
+          if (!hasMore) {
+            observer.disconnect();
+            break;
+          }
+        }
+      },
+      { rootMargin: "200px 0px" },
+    );
+
+    observer.observe(sentinel);
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initInfiniteScroll, {
+      once: true,
+    });
+  } else {
+    initInfiniteScroll();
+  }
+  document.addEventListener("astro:page-load", initInfiniteScroll);
+</script>

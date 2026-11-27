@@ -1,0 +1,37 @@
+---
+import ArticleList from "../../components/ArticleList.astro";
+import Layout from "../../layouts/Layout.astro";
+import { SITE } from "../../site.config";
+import { getPublishedPosts } from "../../utils/posts";
+
+export async function getStaticPaths() {
+  if (!SITE.pagination.enabled) return [];
+  const allPosts = await getPublishedPosts();
+  const pageSize = Math.max(1, SITE.pagination.pageSize);
+  const totalPages = Math.ceil(allPosts.length / pageSize);
+  if (totalPages <= 1) return [];
+
+  return Array.from({ length: totalPages - 1 }, (_, idx) => {
+    const page = idx + 2;
+    const start = (page - 1) * pageSize;
+    return {
+      params: { page: String(page) },
+      props: {
+        posts: allPosts.slice(start, start + pageSize),
+        currentPage: page,
+        totalPages,
+      },
+    };
+  });
+}
+
+const { posts, currentPage, totalPages } = Astro.props;
+---
+
+<Layout title={`Page ${currentPage} · ${SITE.title}`}>
+  <ArticleList
+    posts={posts}
+    currentPage={currentPage}
+    totalPages={totalPages}
+  />
+</Layout>

@@ -1,0 +1,165 @@
+---
+import Layout from "../layouts/Layout.astro";
+import { SITE } from "../site.config";
+
+export function getStaticPaths() {
+  const paths: Array<{ params: { section: "about" | "links" } }> = [];
+  if (SITE.about.enabled) {
+    paths.push({ params: { section: "about" } });
+  }
+  if (SITE.links.enabled) {
+    paths.push({ params: { section: "links" } });
+  }
+  return paths;
+}
+
+const { section } = Astro.params;
+const pageTitle =
+  section === "about" ? `About · ${SITE.title}` : `Links · ${SITE.title}`;
+---
+
+<Layout title={pageTitle}>
+  {
+    section === "about" && (
+      <article class="pt-2 space-y-8">
+        <header class="space-y-2">
+          <p class="text-xs tracking-wider font-mono font-semibold text-clay-500 dark:text-clay-400">
+            <span data-i18n="page.about">ABOUT</span>
+          </p>
+          <h1 class="text-2xl sm:text-3xl font-bold text-[var(--text-primary)]">
+            {SITE.author}
+          </h1>
+          <p class="text-sm font-mono text-[var(--text-muted)]">
+            {SITE.about.role}
+          </p>
+        </header>
+
+        <div class="space-y-4 text-[var(--text-secondary)] leading-relaxed">
+          {SITE.about.bio.map((paragraph) => (
+            <p>{paragraph}</p>
+          ))}
+        </div>
+
+        {SITE.about.focus.length > 0 && (
+          <section class="p-5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] space-y-3">
+            <h2
+              data-i18n="about.focusTitle"
+              class="text-xs font-mono font-semibold uppercase tracking-wider text-clay-500 dark:text-clay-400"
+            >
+              What I write about
+            </h2>
+            <ul class="space-y-2 text-sm text-[var(--text-secondary)]">
+              {SITE.about.focus.map((item) => (
+                <li class="flex items-start gap-2.5">
+                  <span
+                    aria-hidden="true"
+                    class="mt-2 w-1.5 h-1.5 rounded-full shrink-0 bg-clay-500 dark:bg-clay-400"
+                  />
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        {SITE.about.socials.length > 0 && (
+          <section class="space-y-3">
+            <h2
+              data-i18n="about.connectTitle"
+              class="text-xs font-mono font-semibold uppercase tracking-wider text-[var(--text-muted)]"
+            >
+              Connect
+            </h2>
+            <div class="flex flex-wrap gap-2.5">
+              {SITE.about.socials.map((social) => {
+                const isExternal = social.url.startsWith("http");
+                return (
+                  <a
+                    href={social.url}
+                    target={isExternal ? "_blank" : undefined}
+                    rel={isExternal ? "noopener noreferrer" : undefined}
+                    class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-mono
+                      border border-[var(--border-subtle)] bg-[var(--bg-surface)]
+                      text-[var(--text-primary)] hover:text-clay-600 dark:hover:text-clay-400
+                      hover:border-clay-300 dark:hover:border-clay-700 hover:bg-[var(--bg-surface-hover)]
+                      transition-all duration-200"
+                  >
+                    <span>{social.label}</span>
+                    {isExternal && <span aria-hidden="true">↗</span>}
+                  </a>
+                );
+              })}
+            </div>
+          </section>
+        )}
+      </article>
+    )
+  }
+
+  {
+    section === "links" && (
+      <div class="pt-2 space-y-6">
+        <header class="space-y-1.5">
+          <p class="text-xs tracking-wider font-mono font-semibold text-clay-500 dark:text-clay-400">
+            <span data-i18n="page.links">LINKS</span>
+          </p>
+          <p
+            data-i18n="links.subtitle"
+            class="text-sm text-[var(--text-secondary)]"
+          >
+            Friends, tools, and inspiring corners of the web.
+          </p>
+        </header>
+
+        {SITE.links.items.length > 0 ? (
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            {SITE.links.items.map((item) => (
+              <a
+                href={item.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                class="group flex flex-col gap-2 p-4 rounded-xl border border-[var(--border-subtle)]
+                  bg-[var(--bg-surface)] hover:bg-[var(--bg-surface-hover)]
+                  hover:border-clay-300 dark:hover:border-clay-700
+                  transition-all duration-200"
+              >
+                <div class="flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-2.5 min-w-0">
+                    <span
+                      aria-hidden="true"
+                      class="w-7 h-7 rounded-lg shrink-0 inline-flex items-center justify-center text-xs font-mono font-semibold
+                        bg-clay-100/80 dark:bg-clay-950/60 text-clay-600 dark:text-clay-400"
+                    >
+                      {item.name.slice(0, 1).toUpperCase()}
+                    </span>
+                    <h2 class="text-sm font-semibold text-[var(--text-primary)] group-hover:text-clay-600 dark:group-hover:text-clay-400 truncate transition-colors">
+                      {item.name}
+                    </h2>
+                  </div>
+                  {item.tag && (
+                    <span class="shrink-0 px-2 py-0.5 rounded text-[10px] font-mono bg-[var(--bg-page)] text-[var(--text-muted)] border border-[var(--border-subtle)]">
+                      {item.tag}
+                    </span>
+                  )}
+                </div>
+                <p class="text-xs text-[var(--text-secondary)] leading-relaxed line-clamp-2">
+                  {item.description}
+                </p>
+                <span class="mt-auto pt-1 text-[11px] font-mono text-[var(--text-muted)] truncate">
+                  {item.url.replace(/^https?:\/\//, "")} ↗
+                </span>
+              </a>
+            ))}
+          </div>
+        ) : (
+          <p
+            data-i18n="links.empty"
+            class="py-12 text-center text-sm text-[var(--text-muted)]"
+          >
+            No links added yet.
+          </p>
+        )}
+      </div>
+    )
+  }
+</Layout>

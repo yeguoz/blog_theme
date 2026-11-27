@@ -8,9 +8,18 @@ interface Props {
   category: string;
   time: Date | string;
   tags: string[];
+  pinned?: boolean;
 }
 
-const { path, title, description, category, time, tags } = Astro.props;
+const {
+  path,
+  title,
+  description,
+  category,
+  time,
+  tags,
+  pinned = false,
+} = Astro.props;
 const dateIso = new Date(time).toISOString();
 const formattedDate = formatPostDate(time);
 ---
@@ -33,8 +42,29 @@ const formattedDate = formatPostDate(time);
     </div>
 
     <div
-      class="flex items-center gap-3 text-xs font-mono text-[var(--text-muted)]"
+      class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-mono text-[var(--text-muted)]"
     >
+      {
+        pinned && (
+          <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium bg-clay-100/80 dark:bg-clay-950/60 text-clay-600 dark:text-clay-400 border border-clay-200/80 dark:border-clay-800/70">
+            <svg
+              class="w-2.5 h-2.5"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M12 17v5" />
+              <path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z" />
+            </svg>
+            <span data-i18n="page.pinned">Pinned</span>
+          </span>
+        )
+      }
+
       <time datetime={dateIso} class="flex items-center gap-1">
         <svg
           class="w-3.5 h-3.5"
