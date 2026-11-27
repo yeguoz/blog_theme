@@ -1,0 +1,61 @@
+---
+import { formatPostDate } from "../utils/posts";
+
+export interface RelatedPostItem {
+  slug: string;
+  title: string;
+  category: string;
+  pubDate: Date;
+}
+
+interface Props {
+  posts?: RelatedPostItem[];
+}
+
+const { posts = [] } = Astro.props;
+---
+
+{
+  posts.length > 0 && (
+    <section
+      aria-label="Related posts"
+      class="not-prose mt-12 pt-8 border-t border-[var(--border-subtle)]"
+    >
+      <h2
+        data-i18n="post.related"
+        class="text-xs font-mono font-semibold uppercase tracking-wider text-[var(--text-muted)] mb-3.5"
+      >
+        Related Posts
+      </h2>
+
+      <ul class="space-y-2">
+        {posts.map((post) => {
+          const iso = post.pubDate.toISOString();
+          return (
+            <li>
+              <a
+                href={`/posts/${encodeURIComponent(post.slug)}`}
+                class="group flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-1 px-3.5 py-2.5 rounded-xl
+                  border border-transparent hover:border-[var(--border-subtle)]
+                  hover:bg-[var(--bg-surface)] transition-all duration-200"
+              >
+                <span class="text-sm font-medium text-[var(--text-primary)] group-hover:text-clay-600 dark:group-hover:text-clay-400 transition-colors">
+                  {post.title}
+                </span>
+                <span class="shrink-0 flex items-center gap-2 text-[11px] font-mono text-[var(--text-muted)]">
+                  <span class="text-clay-600 dark:text-clay-400">
+                    {post.category}
+                  </span>
+                  <span aria-hidden="true">·</span>
+                  <time datetime={iso} data-date-iso={iso}>
+                    {formatPostDate(post.pubDate)}
+                  </time>
+                </span>
+              </a>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  )
+}

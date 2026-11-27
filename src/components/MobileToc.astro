@@ -1,0 +1,133 @@
+---
+import type { MarkdownHeading } from "astro";
+
+interface Props {
+  headings: MarkdownHeading[];
+}
+
+const { headings } = Astro.props;
+const toc = headings.filter((h) => h.depth > 1 && h.depth < 4);
+---
+
+{
+  toc.length > 0 && (
+    <div class="not-prose xl:hidden mb-8">
+      <div class="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] overflow-hidden transition-colors duration-300">
+        <button
+          id="mobile-toc-trigger"
+          type="button"
+          aria-expanded="false"
+          aria-controls="mobile-toc-panel"
+          class="flex items-center justify-between w-full px-4 py-3 text-left text-xs font-mono cursor-pointer
+            text-[var(--text-secondary)] hover:text-clay-600 dark:hover:text-clay-400
+            transition-colors duration-200"
+        >
+          <span class="inline-flex items-center gap-2 font-semibold uppercase tracking-wider">
+            <svg
+              class="w-3.5 h-3.5 text-clay-500 dark:text-clay-400"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M4 6h16" />
+              <path d="M4 12h12" />
+              <path d="M4 18h8" />
+            </svg>
+            <span data-i18n="toc.title">On this page</span>
+            <span class="px-1.5 py-0.5 rounded-full text-[10px] font-normal bg-[var(--bg-page)] text-[var(--text-muted)]">
+              {toc.length}
+            </span>
+          </span>
+          <svg
+            id="mobile-toc-chevron"
+            class="w-4 h-4 text-[var(--text-muted)] transition-transform duration-200"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="m6 9 6 6 6-6" />
+          </svg>
+        </button>
+
+        <nav
+          id="mobile-toc-panel"
+          aria-label="Table of contents"
+          hidden
+          class="border-t border-[var(--border-subtle)] px-4 py-3 max-h-64 overflow-y-auto"
+        >
+          <ul class="list-none space-y-1.5 text-xs leading-relaxed">
+            {toc.map((heading) => (
+              <li class:list={[heading.depth === 3 ? "pl-4" : ""]}>
+                <a
+                  href={`#${heading.slug}`}
+                  data-mobile-toc-link={heading.slug}
+                  class="block py-0.5 text-[var(--text-secondary)] hover:text-clay-600 dark:hover:text-clay-400 transition-colors"
+                >
+                  {heading.text}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      </div>
+    </div>
+  )
+}
+
+<script>
+  function initMobileToc() {
+    const trigger = document.getElementById("mobile-toc-trigger");
+    const panel = document.getElementById("mobile-toc-panel");
+    const chevron = document.getElementById("mobile-toc-chevron");
+
+    if (!trigger || !panel || trigger.dataset.bound === "true") return;
+    trigger.dataset.bound = "true";
+
+    const setOpen = (open: boolean) => {
+      panel.hidden = !open;
+      trigger.setAttribute("aria-expanded", String(open));
+      chevron?.classList.toggle("rotate-180", open);
+    };
+
+    trigger.addEventListener("click", () => {
+      setOpen(panel.hidden);
+    });
+
+    panel
+      .querySelectorAll<HTMLAnchorElement>("[data-mobile-toc-link]")
+      .forEach((link) => {
+        link.addEventListener("click", (e) => {
+          const id = link.dataset.mobileTocLink;
+          const target = id ? document.getElementById(id) : null;
+          if (!target) return;
+          e.preventDefault();
+          setOpen(false);
+          const prefersReducedMotion = window.matchMedia(
+            "(prefers-reduced-motion: reduce)",
+          ).matches;
+          target.scrollIntoView({
+            behavior: prefersReducedMotion ? "auto" : "smooth",
+            block: "start",
+          });
+          history.replaceState(null, "", `#${encodeURIComponent(id!)}`);
+        });
+      });
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initMobileToc, {
+      once: true,
+    });
+  } else {
+    initMobileToc();
+  }
+  document.addEventListener("astro:page-load", initMobileToc);
+</script>

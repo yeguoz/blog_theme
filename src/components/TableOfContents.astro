@@ -67,6 +67,13 @@ const toc = headings.filter((h) => h.depth > 1 && h.depth < 4);
     border-radius: 9999px;
   }
 
+  .toc-link[aria-current="location"] {
+    color: var(--color-clay-600);
+  }
+  :global(html.dark) .toc-link[aria-current="location"] {
+    color: var(--color-clay-400);
+  }
+
   #toc-indicator.toc-indicator-animated {
     transition:
       transform 260ms cubic-bezier(0.22, 1, 0.36, 1),
@@ -129,9 +136,6 @@ const toc = headings.filter((h) => h.depth > 1 && h.depth < 4);
       links.forEach((link) => {
         const isActive = link.dataset.target === id;
         if (isActive) activeLink = link;
-        link.classList.toggle("text-clay-600", isActive);
-        link.classList.toggle("dark:text-clay-400", isActive);
-        link.classList.toggle("text-[var(--text-muted)]", !isActive);
         if (isActive) {
           link.setAttribute("aria-current", "location");
         } else {
@@ -230,6 +234,17 @@ const toc = headings.filter((h) => h.depth > 1 && h.depth < 4);
       },
       { passive: true },
     );
+
+    const layoutObserver = new MutationObserver(() => {
+      window.requestAnimationFrame(() => {
+        if (currentActiveId) setActive(currentActiveId, true);
+        scheduleUpdate();
+      });
+    });
+    layoutObserver.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["data-font-size", "data-content-width"],
+    });
 
     updateActiveHeading();
   }

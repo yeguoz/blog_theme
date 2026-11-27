@@ -1,0 +1,188 @@
+<div
+  id="media-lightbox"
+  role="dialog"
+  aria-modal="true"
+  aria-label="Media preview"
+  hidden
+  class="fixed inset-0 z-50 flex flex-col bg-black/80 backdrop-blur-sm"
+>
+  <div class="flex items-center justify-end gap-2 px-4 py-3 shrink-0">
+    <button
+      id="lightbox-zoom-out"
+      type="button"
+      data-i18n-aria-label="lightbox.zoomOutAria"
+      aria-label="Zoom out"
+      class="px-2.5 py-1 rounded-lg text-xs font-mono cursor-pointer
+        bg-white/10 hover:bg-white/20 text-white/90 transition-colors"
+    >
+      −
+    </button>
+    <button
+      id="lightbox-zoom-reset"
+      type="button"
+      data-i18n-aria-label="lightbox.resetAria"
+      aria-label="Reset zoom"
+      class="px-2.5 py-1 rounded-lg text-xs font-mono cursor-pointer min-w-14
+        bg-white/10 hover:bg-white/20 text-white/90 transition-colors"
+    >
+      100%
+    </button>
+    <button
+      id="lightbox-zoom-in"
+      type="button"
+      data-i18n-aria-label="lightbox.zoomInAria"
+      aria-label="Zoom in"
+      class="px-2.5 py-1 rounded-lg text-xs font-mono cursor-pointer
+        bg-white/10 hover:bg-white/20 text-white/90 transition-colors"
+    >
+      +
+    </button>
+    <button
+      id="lightbox-close"
+      type="button"
+      data-i18n-aria-label="lightbox.closeAria"
+      aria-label="Close preview"
+      class="ml-1 px-2.5 py-1 rounded-lg text-xs font-mono cursor-pointer
+        bg-white/10 hover:bg-white/20 text-white/90 transition-colors"
+    >
+      ESC
+    </button>
+  </div>
+
+  <div
+    id="lightbox-stage"
+    class="flex-1 overflow-auto flex p-4 sm:p-8"
+  >
+    <div
+      id="lightbox-content"
+      class="m-auto origin-center transition-transform duration-150"
+    >
+    </div>
+  </div>
+</div>
+
+<script>
+  function initLightbox() {
+    const overlay = document.getElementById("media-lightbox");
+    const stage = document.getElementById("lightbox-stage");
+    const content = document.getElementById("lightbox-content");
+    const closeBtn = document.getElementById("lightbox-close");
+    const zoomInBtn = document.getElementById("lightbox-zoom-in");
+    const zoomOutBtn = document.getElementById("lightbox-zoom-out");
+    const zoomResetBtn = document.getElementById("lightbox-zoom-reset");
+    const article = document.querySelector("article");
+
+    if (
+      !overlay ||
+      !stage ||
+      !content ||
+      !article ||
+      overlay.dataset.bound === "true"
+    ) {
+      return;
+    }
+    overlay.dataset.bound = "true";
+
+    let scale = 1;
+
+    const applyScale = (next: number) => {
+      scale = Math.min(2.5, Math.max(0.5, Number(next.toFixed(2))));
+      content.style.transform = `scale(${scale})`;
+      if (zoomResetBtn) {
+        zoomResetBtn.textContent = `${Math.round(scale * 100)}%`;
+      }
+    };
+
+    const openWithNode = (node: HTMLElement) => {
+      content.innerHTML = "";
+      content.appendChild(node);
+      applyScale(1);
+      overlay.hidden = false;
+      document.body.style.overflow = "hidden";
+      closeBtn?.focus();
+    };
+
+    const close = () => {
+      overlay.hidden = true;
+      content.innerHTML = "";
+      document.body.style.overflow = "";
+    };
+
+    article.addEventListener("click", (e) => {
+      const target = e.target as HTMLElement | null;
+      if (!target) return;
+
+      const img = target.closest("img");
+      if (img instanceof HTMLImageElement) {
+        const clone = document.createElement("img");
+        clone.src = img.currentSrc || img.src;
+        clone.alt = img.alt;
+        clone.className =
+          "max-w-[90vw] max-h-[82vh] rounded-xl shadow-2xl object-contain";
+        openWithNode(clone);
+        return;
+      }
+
+      const zoomBtn = target.closest(".mermaid-zoom-btn");
+      if (zoomBtn) {
+        const diagram = zoomBtn.closest(".mermaid-diagram");
+        const svg = diagram?.querySelector(":scope > svg");
+        if (!svg) return;
+        const rect = svg.getBoundingClientRect();
+        const card = document.createElement("div");
+        card.className =
+          "p-5 sm:p-6 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-2xl flex items-center justify-center";
+        const svgClone = svg.cloneNode(true) as SVGSVGElement;
+        svgClone.removeAttribute("width");
+        svgClone.removeAttribute("height");
+        svgClone.style.maxWidth = "82vw";
+        svgClone.style.maxHeight = "74vh";
+        svgClone.style.height = "auto";
+        if (rect.width > 0 && rect.height > 0) {
+          const aspect = rect.width / rect.height;
+          const maxW = window.innerWidth * 0.82;
+          const maxH = window.innerHeight * 0.74;
+          const targetW = Math.min(
+            maxW,
+            Math.max(rect.width * 1.25, 320),
+            maxH * aspect,
+          );
+          svgClone.style.width = `${Math.round(targetW)}px`;
+        } else {
+          svgClone.style.width = "auto";
+        }
+        card.appendChild(svgClone);
+        openWithNode(card);
+      }
+    });
+
+    closeBtn?.addEventListener("click", close);
+    zoomInBtn?.addEventListener("click", () => applyScale(scale + 0.25));
+    zoomOutBtn?.addEventListener("click", () => applyScale(scale - 0.25));
+    zoomResetBtn?.addEventListener("click", () => applyScale(1));
+
+    stage.addEventListener("click", (e) => {
+      if (e.target === stage) close();
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (overlay.hidden) return;
+      if (e.key === "Escape") {
+        close();
+      } else if (e.key === "+" || e.key === "=") {
+        applyScale(scale + 0.25);
+      } else if (e.key === "-") {
+        applyScale(scale - 0.25);
+      } else if (e.key === "0") {
+        applyScale(1);
+      }
+    });
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initLightbox, { once: true });
+  } else {
+    initLightbox();
+  }
+  document.addEventListener("astro:page-load", initLightbox);
+</script>

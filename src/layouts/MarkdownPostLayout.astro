@@ -1,19 +1,54 @@
 ---
+import type { MarkdownHeading } from "astro";
 import Prose from "../components/Prose.astro";
 import Layout from "./Layout.astro";
 import MermaidScript from "../components/MermaidScript.astro";
+import MathScript from "../components/MathScript.astro";
+import ReadingProgress from "../components/ReadingProgress.astro";
+import MobileToc from "../components/MobileToc.astro";
+import RelatedPosts, {
+  type RelatedPostItem,
+} from "../components/RelatedPosts.astro";
+import PrevNextNav, { type PostLink } from "../components/PrevNextNav.astro";
+import Lightbox from "../components/Lightbox.astro";
+import GiscusComments from "../components/GiscusComments.astro";
+import { SITE } from "../site.config";
 import { formatPostDate } from "../utils/posts";
 
-const { frontmatter } = Astro.props;
+interface Props {
+  frontmatter: Record<string, any>;
+  headings?: MarkdownHeading[];
+  prevPost?: PostLink | null;
+  nextPost?: PostLink | null;
+  relatedPosts?: RelatedPostItem[];
+}
+
+const {
+  frontmatter,
+  headings = [],
+  prevPost,
+  nextPost,
+  relatedPosts = [],
+} = Astro.props;
 const dateIso = new Date(frontmatter.pubDate).toISOString();
 const formattedDate = formatPostDate(frontmatter.pubDate);
+const updatedIso = frontmatter.updatedDate
+  ? new Date(frontmatter.updatedDate).toISOString()
+  : null;
+const formattedUpdatedDate = updatedIso
+  ? formatPostDate(frontmatter.updatedDate)
+  : null;
 const tags: string[] = Array.isArray(frontmatter.tags) ? frontmatter.tags : [];
 ---
 
 <Layout
-  title={`${frontmatter.title} · Your Blog`}
+  title={`${frontmatter.title} · ${SITE.title}`}
   description={frontmatter.description}
+  type="article"
+  pubDate={dateIso}
 >
+  <ReadingProgress />
+
   <Prose>
     <h1
       class="text-3xl md:text-4xl font-bold leading-tight tracking-tight mb-5 mt-2
@@ -24,38 +59,55 @@ const tags: string[] = Array.isArray(frontmatter.tags) ? frontmatter.tags : [];
     </h1>
 
     <div
-      class="flex flex-wrap items-center gap-3.5 text-sm text-[var(--text-muted)] mb-5 font-mono"
+      class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm text-[var(--text-muted)] mb-5 font-mono"
     >
       {
+        frontmatter.pinned && (
+          <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium bg-clay-100/80 dark:bg-clay-950/60 text-clay-600 dark:text-clay-400 border border-clay-200/80 dark:border-clay-800/70">
+            <svg
+              class="w-3 h-3"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M12 17v5" />
+              <path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z" />
+            </svg>
+            <span data-i18n="page.pinned">Pinned</span>
+          </span>
+        )
+      }
+
+      {
         frontmatter.category && (
-          <>
-            <div class="flex items-center gap-1.5 group">
-              <svg
-                class="w-4 h-4 text-clay-500 dark:text-clay-400 group-hover:text-clay-600 transition-colors"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-                xmlns="http://www.w3.org/2000/svg"
-                aria-hidden="true"
-              >
-                <path
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  stroke-width="2"
-                  d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"
-                />
-              </svg>
+          <div class="flex items-center gap-1.5 group">
+            <svg
+              class="w-4 h-4 text-clay-500 dark:text-clay-400 group-hover:text-clay-600 transition-colors"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+              xmlns="http://www.w3.org/2000/svg"
+              aria-hidden="true"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"
+              />
+            </svg>
 
-              <a
-                href={`/categories/${encodeURIComponent(frontmatter.category)}`}
-                class="font-medium text-clay-600 dark:text-clay-400 hover:text-clay-700 dark:hover:text-clay-300 hover:underline underline-offset-4 decoration-clay-300 transition-all"
-              >
-                {frontmatter.category}
-              </a>
-            </div>
-
-            <span class="text-[var(--border-subtle)]">|</span>
-          </>
+            <a
+              href={`/categories/${encodeURIComponent(frontmatter.category)}`}
+              class="font-medium text-clay-600 dark:text-clay-400 hover:text-clay-700 dark:hover:text-clay-300 hover:underline underline-offset-4 decoration-clay-300 transition-all"
+            >
+              {frontmatter.category}
+            </a>
+          </div>
         )
       }
 
@@ -79,37 +131,45 @@ const tags: string[] = Array.isArray(frontmatter.tags) ? frontmatter.tags : [];
       </div>
 
       {
+        updatedIso && formattedUpdatedDate && (
+          <div class="flex items-center gap-1.5 text-xs">
+            <span data-i18n="page.updated">Updated</span>
+            <time datetime={updatedIso} data-date-iso={updatedIso}>
+              {formattedUpdatedDate}
+            </time>
+          </div>
+        )
+      }
+
+      {
         frontmatter.minutesRead && (
-          <>
-            <span class="text-[var(--border-subtle)]">|</span>
-            <div class="flex items-center gap-1.5">
-              <svg
-                class="w-4 h-4"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-                xmlns="http://www.w3.org/2000/svg"
-                aria-hidden="true"
-              >
-                <path
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  stroke-width="2"
-                  d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
-                />
-              </svg>
-              <span data-reading-time={frontmatter.minutesRead}>
-                {frontmatter.minutesRead}
-              </span>
-            </div>
-          </>
+          <div class="flex items-center gap-1.5">
+            <svg
+              class="w-4 h-4"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+              xmlns="http://www.w3.org/2000/svg"
+              aria-hidden="true"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
+              />
+            </svg>
+            <span data-reading-time={frontmatter.minutesRead}>
+              {frontmatter.minutesRead}
+            </span>
+          </div>
         )
       }
     </div>
 
     {
       tags.length > 0 && (
-        <div class="not-prose flex flex-wrap gap-2 mb-9">
+        <div class="not-prose flex flex-wrap gap-2 mb-8">
           {tags.map((tag: string) => (
             <a
               href={`/tags/${encodeURIComponent(tag)}`}
@@ -125,22 +185,48 @@ const tags: string[] = Array.isArray(frontmatter.tags) ? frontmatter.tags : [];
       )
     }
 
+    <MobileToc headings={headings} />
+
     <article>
       <slot />
     </article>
   </Prose>
 
+  <RelatedPosts posts={relatedPosts} />
+  <PrevNextNav prevPost={prevPost} nextPost={nextPost} />
+  <GiscusComments />
+
   <slot name="aside" />
 
   <MermaidScript />
+  <MathScript />
+  <Lightbox />
 
   <script>
     import { LOCALE_CHANGE_EVENT, t } from "../i18n/client";
 
-    function initCodeCopyButtons() {
+    function initCodeBlocks() {
       const preTags = document.querySelectorAll<HTMLPreElement>(
         'article pre:not([data-language="mermaid"])',
       );
+
+      const renderCopyButton = (btn: HTMLButtonElement) => {
+        const lang = btn.dataset.lang || "";
+        const state = btn.dataset.copyState || "idle";
+        btn.title = t("code.copy");
+        btn.setAttribute("aria-label", t("code.copy"));
+
+        if (state === "copied") {
+          btn.textContent = t("code.copied");
+          btn.classList.add("text-clay-600", "dark:text-clay-400");
+        } else if (state === "failed") {
+          btn.textContent = t("code.failed");
+          btn.classList.remove("text-clay-600", "dark:text-clay-400");
+        } else {
+          btn.classList.remove("text-clay-600", "dark:text-clay-400");
+          btn.textContent = lang ? lang.toUpperCase() : t("code.copy");
+        }
+      };
 
       preTags.forEach((pre) => {
         if (pre.dataset.copyBound === "true") return;
@@ -149,12 +235,19 @@ const tags: string[] = Array.isArray(frontmatter.tags) ? frontmatter.tags : [];
         const wrapper = document.createElement("div");
         wrapper.className = "relative group";
 
+        const rawLang = pre.dataset.language?.trim() || "";
+        const lang =
+          rawLang && rawLang !== "plaintext" && rawLang !== "text"
+            ? rawLang
+            : "";
+
         const copyButton = document.createElement("button");
         copyButton.type = "button";
         copyButton.dataset.copyState = "idle";
+        copyButton.dataset.lang = lang;
         copyButton.className =
-          "code-copy-btn absolute top-2.5 right-2.5 px-2 py-1 text-xs font-mono rounded-md cursor-pointer opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity duration-200 bg-stone-700/85 text-stone-200 hover:bg-stone-600";
-        copyButton.textContent = t("code.copy");
+          "code-copy-btn absolute top-2 right-2 z-10 inline-flex items-center px-2 py-0.5 text-[10px] font-mono tracking-wide rounded-md cursor-pointer border border-[var(--border-subtle)] bg-[var(--bg-page)]/85 backdrop-blur-xs text-[var(--text-muted)] hover:text-clay-600 dark:hover:text-clay-400 hover:border-clay-300 dark:hover:border-clay-700 opacity-75 group-hover:opacity-100 focus-visible:opacity-100 transition-all duration-200";
+        renderCopyButton(copyButton);
 
         copyButton.addEventListener("click", async (e) => {
           e.preventDefault();
@@ -165,15 +258,15 @@ const tags: string[] = Array.isArray(frontmatter.tags) ? frontmatter.tags : [];
           try {
             await navigator.clipboard.writeText(text);
             copyButton.dataset.copyState = "copied";
-            copyButton.textContent = t("code.copied");
+            renderCopyButton(copyButton);
             setTimeout(() => {
               copyButton.dataset.copyState = "idle";
-              copyButton.textContent = t("code.copy");
-            }, 2000);
+              renderCopyButton(copyButton);
+            }, 1800);
           } catch (err) {
             console.error("copy failed:", err);
             copyButton.dataset.copyState = "failed";
-            copyButton.textContent = t("code.failed");
+            renderCopyButton(copyButton);
           }
         });
 
@@ -183,27 +276,82 @@ const tags: string[] = Array.isArray(frontmatter.tags) ? frontmatter.tags : [];
       });
     }
 
+    function initHeadingAnchors() {
+      const headings = document.querySelectorAll<HTMLElement>(
+        "article h2[id], article h3[id]",
+      );
+
+      headings.forEach((heading) => {
+        if (heading.dataset.anchorBound === "true") return;
+        heading.dataset.anchorBound = "true";
+
+        const id = heading.id;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "heading-anchor-btn";
+        btn.setAttribute("aria-label", t("heading.copyLinkAria"));
+        btn.title = t("heading.copyLinkAria");
+        btn.textContent = "#";
+
+        btn.addEventListener("click", async (e) => {
+          e.preventDefault();
+          const url = `${window.location.origin}${window.location.pathname}#${encodeURIComponent(id)}`;
+          history.replaceState(null, "", `#${encodeURIComponent(id)}`);
+          try {
+            await navigator.clipboard.writeText(url);
+            btn.dataset.copied = "true";
+            btn.textContent = `✓ ${t("heading.copied")}`;
+            setTimeout(() => {
+              delete btn.dataset.copied;
+              btn.textContent = "#";
+            }, 1800);
+          } catch (err) {
+            console.error("copy anchor failed:", err);
+          }
+        });
+
+        heading.appendChild(btn);
+      });
+    }
+
     window.addEventListener(LOCALE_CHANGE_EVENT, () => {
       document
         .querySelectorAll<HTMLButtonElement>(".code-copy-btn")
         .forEach((btn) => {
+          btn.title = t("code.copy");
+          btn.setAttribute("aria-label", t("code.copy"));
           if (btn.dataset.copyState === "copied") {
             btn.textContent = t("code.copied");
           } else if (btn.dataset.copyState === "failed") {
             btn.textContent = t("code.failed");
           } else {
-            btn.textContent = t("code.copy");
+            const lang = btn.dataset.lang || "";
+            btn.textContent = lang ? lang.toUpperCase() : t("code.copy");
+          }
+        });
+
+      document
+        .querySelectorAll<HTMLButtonElement>(".heading-anchor-btn")
+        .forEach((btn) => {
+          const label = t("heading.copyLinkAria");
+          btn.setAttribute("aria-label", label);
+          btn.title = label;
+          if (btn.dataset.copied === "true") {
+            btn.textContent = `✓ ${t("heading.copied")}`;
           }
         });
     });
 
+    const boot = () => {
+      initCodeBlocks();
+      initHeadingAnchors();
+    };
+
     if (document.readyState === "loading") {
-      document.addEventListener("DOMContentLoaded", initCodeCopyButtons, {
-        once: true,
-      });
+      document.addEventListener("DOMContentLoaded", boot, { once: true });
     } else {
-      initCodeCopyButtons();
+      boot();
     }
-    document.addEventListener("astro:page-load", initCodeCopyButtons);
+    document.addEventListener("astro:page-load", boot);
   </script>
 </Layout>

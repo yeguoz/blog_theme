@@ -2,27 +2,49 @@
 import { render } from "astro:content";
 import MarkdownPostLayout from "../../layouts/MarkdownPostLayout.astro";
 import TableOfContents from "../../components/TableOfContents.astro";
-import { getPublishedPosts } from "../../utils/posts";
+import { getPublishedPosts, getRelatedPosts } from "../../utils/posts";
 
 export async function getStaticPaths() {
   const posts = await getPublishedPosts();
-  return posts.map((post) => ({
-    params: { slug: post.id },
-    props: { post },
-  }));
+  return posts.map((post, index) => {
+    const prev = index > 0 ? posts[index - 1] : null;
+    const next = index < posts.length - 1 ? posts[index + 1] : null;
+    const related = getRelatedPosts(post, posts, 3).map((item) => ({
+      slug: item.id,
+      title: item.data.title,
+      category: item.data.category,
+      pubDate: item.data.pubDate,
+    }));
+
+    return {
+      params: { slug: post.id },
+      props: {
+        post,
+        prevPost: prev ? { slug: prev.id, title: prev.data.title } : null,
+        nextPost: next ? { slug: next.id, title: next.data.title } : null,
+        relatedPosts: related,
+      },
+    };
+  });
 }
 
-const { post } = Astro.props;
+const { post, prevPost, nextPost, relatedPosts } = Astro.props;
 const { Content, headings, remarkPluginFrontmatter } = await render(post);
 ---
 
-<MarkdownPostLayout frontmatter={remarkPluginFrontmatter}>
+<MarkdownPostLayout
+  frontmatter={remarkPluginFrontmatter}
+  headings={headings}
+  prevPost={prevPost}
+  nextPost={nextPost}
+  relatedPosts={relatedPosts}
+>
   <Content />
   {
     headings.some((h) => h.depth > 1 && h.depth < 4) && (
       <aside
         slot="aside"
-        class="hidden xl:block fixed top-32 left-[calc(50%+35.5ch+2rem)] w-56 2xl:w-60 z-30"
+        class="hidden xl:block fixed top-32 left-[calc(50%+var(--content-half-width)+1.5rem)] 2xl:left-[calc(50%+var(--content-half-width)+2rem)] w-52 2xl:w-60 max-w-[calc(50vw-var(--content-half-width)-2.5rem)] z-30"
       >
         <TableOfContents headings={headings} />
       </aside>
