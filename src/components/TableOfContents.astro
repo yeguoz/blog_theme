@@ -1,5 +1,4 @@
 ---
-// src/components/TableOfContents.astro
 import type { MarkdownHeading } from "astro";
 
 interface Props {
@@ -7,83 +6,240 @@ interface Props {
 }
 
 const { headings } = Astro.props;
-
-// 过滤掉 h1 和过深的层级
 const toc = headings.filter((h) => h.depth > 1 && h.depth < 4);
 ---
 
-<nav class="toc-container max-h-[60vh] w-70 overflow-y-auto overscroll-contain">
-  <ul class="list-none text-sm">
-    {
-      toc.map((heading) => (
-        <li
-          class:list={[
-            // 根据层级缩进：H3 比 H2 缩进更多
-            heading.depth === 3 ? "pl-4" : "",
-          ]}
-        >
-          <a
-            href={`#${heading.slug}`}
-            class="toc-link block border-l-2 pl-2 border-transparent text-stone-500 transition-all hover:text-clay-600 hover:border-clay-300"
-            data-target={heading.slug}
-          >
-            {heading.text}
-          </a>
-        </li>
-      ))
+{
+  toc.length > 0 && (
+    <nav aria-label="Table of contents" class="not-prose">
+      <p
+        data-i18n="toc.title"
+        class="text-[11px] font-mono font-semibold uppercase tracking-wider text-[var(--text-muted)] mb-2.5 pl-3"
+      >
+        On this page
+      </p>
+      <div class="toc-scroll max-h-[calc(100vh-12rem)] overflow-y-auto overscroll-contain pr-2">
+        <div class="relative border-l border-[var(--border-subtle)]">
+          <span
+            id="toc-indicator"
+            aria-hidden="true"
+            class="pointer-events-none absolute -left-px top-0 w-0.5 rounded-full bg-clay-500 dark:bg-clay-400 opacity-0 will-change-transform"
+          />
+          <ul class="list-none space-y-1 text-xs leading-snug">
+            {toc.map((heading) => (
+              <li>
+                <a
+                  href={`#${heading.slug}`}
+                  title={heading.text}
+                  class:list={[
+                    "toc-link block py-1 font-normal",
+                    "text-[var(--text-muted)]",
+                    "hover:text-clay-600 dark:hover:text-clay-400",
+                    "transition-colors duration-200",
+                    heading.depth === 3 ? "pl-6" : "pl-3",
+                  ]}
+                  data-target={heading.slug}
+                >
+                  <span class="line-clamp-2">{heading.text}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </nav>
+  )
+}
+
+<style>
+  .toc-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-subtle) transparent;
+  }
+  .toc-scroll::-webkit-scrollbar {
+    width: 4px;
+  }
+  .toc-scroll::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  .toc-scroll::-webkit-scrollbar-thumb {
+    background-color: var(--border-subtle);
+    border-radius: 9999px;
+  }
+
+  #toc-indicator.toc-indicator-animated {
+    transition:
+      transform 260ms cubic-bezier(0.22, 1, 0.36, 1),
+      height 260ms cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 200ms ease;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    #toc-indicator.toc-indicator-animated {
+      transition: none;
     }
-  </ul>
-</nav>
+  }
+</style>
 
 <script>
-  /**
-   * 客户端脚本：处理滚动高亮
-   * 原理：使用 IntersectionObserver 监听文章中的标题元素
-   */
-  document.addEventListener('DOMContentLoaded', () => {
-    // 1. 获取所有 TOC 链接
-    const links = document.querySelectorAll('.toc-link');
-    
-    // 2. 配置观察器 (Observer)
-    const observerOptions = {
-      root: null, // 视口作为根
-      // 关键参数：rootMargin
-      // "-100px 0px -66%" 的意思是：
-      // 只有当标题进入屏幕顶部往下 100px 到 屏幕剩下 66% 高度的区域时，才算“进入”
-      // 这样可以避免标题刚露个头就高亮，或者滚到底部了上面还在高亮
-      rootMargin: '-100px 0px -66%', 
-      threshold: 1.0,
+  function initTocHighlight() {
+    const scrollContainer = document.querySelector<HTMLElement>(".toc-scroll");
+    const indicator = document.getElementById("toc-indicator");
+    const links = Array.from(
+      document.querySelectorAll<HTMLAnchorElement>(".toc-link"),
+    );
+    if (links.length === 0 || scrollContainer?.dataset.bound === "true") return;
+    if (scrollContainer) scrollContainer.dataset.bound = "true";
+
+    const headings = links
+      .map((link) => {
+        const id = link.dataset.target;
+        return id ? document.getElementById(id) : null;
+      })
+      .filter((el): el is HTMLElement => Boolean(el));
+
+    if (headings.length === 0) return;
+
+    let currentActiveId = "";
+    let rafId = 0;
+    let lockUntil = 0;
+    let initialized = false;
+
+    const moveIndicator = (linkEl: HTMLAnchorElement) => {
+      if (!indicator) return;
+      const top = linkEl.offsetTop + 4;
+      const height = Math.max(12, linkEl.offsetHeight - 8);
+      indicator.style.transform = `translateY(${top}px)`;
+      indicator.style.height = `${height}px`;
+      indicator.style.opacity = "1";
+
+      if (!initialized) {
+        initialized = true;
+        window.requestAnimationFrame(() => {
+          indicator.classList.add("toc-indicator-animated");
+        });
+      }
     };
 
-    const observer = new IntersectionObserver((entries) => {
-      entries.forEach((entry) => {
-        if (entry.isIntersecting) {
-          // A. 拿到当前标题的 ID
-          const id = entry.target.getAttribute('id');
-          
-          // B. 找到对应的 TOC 链接
-          const activeLink = document.querySelector(`.toc-link[data-target="${id}"]`);
+    const setActive = (id: string, forceIndicator = false) => {
+      if (id === currentActiveId && !forceIndicator) return;
+      currentActiveId = id;
 
-          if (activeLink) {
-            // C. 移除所有链接的“激活状态”
-            links.forEach((link) => {
-              link.classList.remove('text-clay-600', 'font-bold', 'border-clay-500'); // 移除高亮色
-              link.classList.add('text-stone-500', 'border-transparent'); // 恢复默认色
-            });
-
-            // D. 给当前链接加上“激活状态”
-            activeLink.classList.remove('text-stone-500', 'border-transparent');
-            activeLink.classList.add('text-clay-600', 'font-bold', 'border-clay-500');
-          }
+      let activeLink: HTMLAnchorElement | null = null;
+      links.forEach((link) => {
+        const isActive = link.dataset.target === id;
+        if (isActive) activeLink = link;
+        link.classList.toggle("text-clay-600", isActive);
+        link.classList.toggle("dark:text-clay-400", isActive);
+        link.classList.toggle("text-[var(--text-muted)]", !isActive);
+        if (isActive) {
+          link.setAttribute("aria-current", "location");
+        } else {
+          link.removeAttribute("aria-current");
         }
       });
-    }, observerOptions);
 
-    // 3. 开始监听文章里的所有标题
-    // 注意：确保你的文章内容被包裹在 <article> 标签或者特定的 class 里
-    // 如果你的文章容器不叫 article，请修改这里的选择器，比如 '.prose h2, .prose h3'
-    document.querySelectorAll('article h2, article h3').forEach((section) => {
-      observer.observe(section);
+      if (activeLink) {
+        const linkEl = activeLink as HTMLAnchorElement;
+        moveIndicator(linkEl);
+
+        if (scrollContainer) {
+          const padding = 28;
+          const viewTop = scrollContainer.scrollTop;
+          const viewBottom = viewTop + scrollContainer.clientHeight;
+          const itemTop = linkEl.offsetTop;
+          const itemBottom = itemTop + linkEl.offsetHeight;
+
+          if (itemTop < viewTop + padding || itemBottom > viewBottom - padding) {
+            const targetTop =
+              itemTop -
+              scrollContainer.clientHeight / 2 +
+              linkEl.offsetHeight / 2;
+            scrollContainer.scrollTo({
+              top: Math.max(0, targetTop),
+              behavior: "smooth",
+            });
+          }
+        }
+      }
+    };
+
+    const updateActiveHeading = () => {
+      rafId = 0;
+      if (Date.now() < lockUntil) return;
+
+      const scrollY = window.scrollY || document.documentElement.scrollTop;
+      const nearBottom =
+        scrollY + window.innerHeight >=
+        document.documentElement.scrollHeight - 24;
+
+      if (nearBottom) {
+        setActive(headings[headings.length - 1].id);
+        return;
+      }
+
+      const activationOffset = 120;
+      let activeId = headings[0].id;
+      for (const heading of headings) {
+        if (heading.getBoundingClientRect().top <= activationOffset) {
+          activeId = heading.id;
+        } else {
+          break;
+        }
+      }
+      setActive(activeId);
+    };
+
+    const scheduleUpdate = () => {
+      if (!rafId) {
+        rafId = window.requestAnimationFrame(updateActiveHeading);
+      }
+    };
+
+    const releaseLock = () => {
+      lockUntil = 0;
+    };
+
+    links.forEach((link) => {
+      link.addEventListener("click", (e) => {
+        const id = link.dataset.target;
+        const target = id ? document.getElementById(id) : null;
+        if (!target) return;
+        e.preventDefault();
+        const prefersReducedMotion = window.matchMedia(
+          "(prefers-reduced-motion: reduce)",
+        ).matches;
+        lockUntil = prefersReducedMotion ? 0 : Date.now() + 650;
+        setActive(id!);
+        target.scrollIntoView({
+          behavior: prefersReducedMotion ? "auto" : "smooth",
+          block: "start",
+        });
+        history.replaceState(null, "", `#${encodeURIComponent(id!)}`);
+      });
     });
-  });
+
+    window.addEventListener("scroll", scheduleUpdate, { passive: true });
+    window.addEventListener("wheel", releaseLock, { passive: true });
+    window.addEventListener("touchstart", releaseLock, { passive: true });
+    window.addEventListener(
+      "resize",
+      () => {
+        if (currentActiveId) setActive(currentActiveId, true);
+        scheduleUpdate();
+      },
+      { passive: true },
+    );
+
+    updateActiveHeading();
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initTocHighlight, {
+      once: true,
+    });
+  } else {
+    initTocHighlight();
+  }
+  document.addEventListener("astro:page-load", initTocHighlight);
 </script>

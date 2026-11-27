@@ -2,43 +2,41 @@
 import Prose from "../components/Prose.astro";
 import Layout from "./Layout.astro";
 import MermaidScript from "../components/MermaidScript.astro";
+import { formatPostDate } from "../utils/posts";
 
 const { frontmatter } = Astro.props;
-
-// 格式化日期的辅助函数 (转为: 2024年2月8日)
-const formattedDate = new Date(frontmatter.pubDate).toLocaleDateString(
-  "zh-CN",
-  {
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-  },
-);
+const dateIso = new Date(frontmatter.pubDate).toISOString();
+const formattedDate = formatPostDate(frontmatter.pubDate);
+const tags: string[] = Array.isArray(frontmatter.tags) ? frontmatter.tags : [];
 ---
 
-<Layout>
+<Layout
+  title={`${frontmatter.title} · Your Blog`}
+  description={frontmatter.description}
+>
   <Prose>
     <h1
-      class="text-3xl md:text-4xl font-bold leading-tight tracking-tight mb-6 mt-2
-      text-stone-900 dark:text-stone-50
+      class="text-3xl md:text-4xl font-bold leading-tight tracking-tight mb-5 mt-2
+      text-[var(--text-primary)]
       selection:bg-clay-200 dark:selection:bg-clay-900 selection:text-clay-900 dark:selection:text-clay-100"
     >
       {frontmatter.title}
     </h1>
 
     <div
-      class="flex flex-wrap items-center gap-4 text-sm text-stone-500 dark:text-stone-400 mb-6 font-mono"
+      class="flex flex-wrap items-center gap-3.5 text-sm text-[var(--text-muted)] mb-5 font-mono"
     >
       {
         frontmatter.category && (
           <>
             <div class="flex items-center gap-1.5 group">
               <svg
-                class="w-4 h-4 text-clay-500 group-hover:text-clay-600 transition-colors"
+                class="w-4 h-4 text-clay-500 dark:text-clay-400 group-hover:text-clay-600 transition-colors"
                 fill="none"
                 stroke="currentColor"
                 viewBox="0 0 24 24"
                 xmlns="http://www.w3.org/2000/svg"
+                aria-hidden="true"
               >
                 <path
                   stroke-linecap="round"
@@ -49,14 +47,14 @@ const formattedDate = new Date(frontmatter.pubDate).toLocaleDateString(
               </svg>
 
               <a
-                href={`/categories/${frontmatter.category}`}
-                class="font-medium text-clay-600 dark:text-clay-400 hover:text-clay-800 dark:hover:text-clay-300 hover:underline underline-offset-4 decoration-clay-300 transition-all"
+                href={`/categories/${encodeURIComponent(frontmatter.category)}`}
+                class="font-medium text-clay-600 dark:text-clay-400 hover:text-clay-700 dark:hover:text-clay-300 hover:underline underline-offset-4 decoration-clay-300 transition-all"
               >
                 {frontmatter.category}
               </a>
             </div>
 
-            <span class="text-stone-300 dark:text-stone-600">|</span>
+            <span class="text-[var(--border-subtle)]">|</span>
           </>
         )
       }
@@ -68,6 +66,7 @@ const formattedDate = new Date(frontmatter.pubDate).toLocaleDateString(
           stroke="currentColor"
           viewBox="0 0 24 24"
           xmlns="http://www.w3.org/2000/svg"
+          aria-hidden="true"
         >
           <path
             stroke-linecap="round"
@@ -76,91 +75,105 @@ const formattedDate = new Date(frontmatter.pubDate).toLocaleDateString(
             d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"
           ></path>
         </svg>
-        <time datetime={frontmatter.pubDate}>{formattedDate}</time>
+        <time datetime={dateIso} data-date-iso={dateIso}>{formattedDate}</time>
       </div>
 
-      <span class="text-stone-300 dark:text-stone-600">|</span>
-
-      <div class="flex items-center gap-1.5">
-        <svg
-          class="w-4 h-4"
-          fill="none"
-          stroke="currentColor"
-          viewBox="0 0 24 24"
-          xmlns="http://www.w3.org/2000/svg"
-        >
-          <path
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            stroke-width="2"
-            d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-        </svg>
-        <span>{frontmatter.minutesRead}</span>
-      </div>
-    </div>
-
-    <div class="flex flex-wrap gap-2 mb-10">
       {
-        frontmatter.tags.map((tag: string) => (
-          <a
-            href={`/tags/${tag}`}
-            class="
-              px-2.5 py-1 text-xs font-medium rounded-md border transition-colors duration-200
-              bg-clay-50 text-clay-600 border-clay-100 hover:bg-clay-100 hover:text-clay-700
-              dark:bg-stone-800 dark:text-clay-400 dark:border-stone-700 dark:hover:bg-stone-700 dark:hover:text-clay-300
-            "
-          >
-            #{tag}
-          </a>
-        ))
+        frontmatter.minutesRead && (
+          <>
+            <span class="text-[var(--border-subtle)]">|</span>
+            <div class="flex items-center gap-1.5">
+              <svg
+                class="w-4 h-4"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+                xmlns="http://www.w3.org/2000/svg"
+                aria-hidden="true"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                  d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
+                />
+              </svg>
+              <span data-reading-time={frontmatter.minutesRead}>
+                {frontmatter.minutesRead}
+              </span>
+            </div>
+          </>
+        )
       }
     </div>
+
+    {
+      tags.length > 0 && (
+        <div class="not-prose flex flex-wrap gap-2 mb-9">
+          {tags.map((tag: string) => (
+            <a
+              href={`/tags/${encodeURIComponent(tag)}`}
+              class="px-2.5 py-1 text-xs font-medium rounded-md border transition-colors duration-200
+                bg-[var(--bg-surface)] text-clay-600 dark:text-clay-400
+                border-[var(--border-subtle)]
+                hover:bg-[var(--bg-surface-hover)] hover:border-clay-300 dark:hover:border-clay-700"
+            >
+              #{tag}
+            </a>
+          ))}
+        </div>
+      )
+    }
 
     <article>
       <slot />
     </article>
   </Prose>
 
+  <slot name="aside" />
+
   <MermaidScript />
 
   <script>
-    document.addEventListener("DOMContentLoaded", () => {
-      const preTags = document.querySelectorAll(
+    import { LOCALE_CHANGE_EVENT, t } from "../i18n/client";
+
+    function initCodeCopyButtons() {
+      const preTags = document.querySelectorAll<HTMLPreElement>(
         'article pre:not([data-language="mermaid"])',
       );
 
       preTags.forEach((pre) => {
+        if (pre.dataset.copyBound === "true") return;
+        pre.dataset.copyBound = "true";
+
         const wrapper = document.createElement("div");
         wrapper.className = "relative group";
 
         const copyButton = document.createElement("button");
+        copyButton.type = "button";
+        copyButton.dataset.copyState = "idle";
         copyButton.className =
-          "absolute top-2 right-2 px-2 py-1 text-xs rounded opacity-0 transition-opacity duration-500 bg-stone-200 dark:bg-stone-700 text-stone-600 dark:text-stone-300 hover:bg-stone-300 dark:hover:bg-stone-600 hover:opacity-100";
-        copyButton.textContent = "copy";
-
-        copyButton.addEventListener("mouseenter", () => {
-          copyButton.style.opacity = "1";
-        });
-
-        copyButton.addEventListener("mouseleave", () => {
-          copyButton.style.opacity = "0";
-        });
+          "code-copy-btn absolute top-2.5 right-2.5 px-2 py-1 text-xs font-mono rounded-md cursor-pointer opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity duration-200 bg-stone-700/85 text-stone-200 hover:bg-stone-600";
+        copyButton.textContent = t("code.copy");
 
         copyButton.addEventListener("click", async (e) => {
           e.preventDefault();
           e.stopPropagation();
           const code = pre.querySelector("code");
-          const text = code ? code.innerText : "";
+          const text = code ? code.textContent ?? "" : pre.textContent ?? "";
 
           try {
             await navigator.clipboard.writeText(text);
-            copyButton.textContent = "Copied!";
+            copyButton.dataset.copyState = "copied";
+            copyButton.textContent = t("code.copied");
             setTimeout(() => {
-              copyButton.textContent = "copy";
+              copyButton.dataset.copyState = "idle";
+              copyButton.textContent = t("code.copy");
             }, 2000);
           } catch (err) {
             console.error("copy failed:", err);
-            copyButton.textContent = "Failed";
+            copyButton.dataset.copyState = "failed";
+            copyButton.textContent = t("code.failed");
           }
         });
 
@@ -168,6 +181,29 @@ const formattedDate = new Date(frontmatter.pubDate).toLocaleDateString(
         wrapper.appendChild(pre);
         wrapper.appendChild(copyButton);
       });
+    }
+
+    window.addEventListener(LOCALE_CHANGE_EVENT, () => {
+      document
+        .querySelectorAll<HTMLButtonElement>(".code-copy-btn")
+        .forEach((btn) => {
+          if (btn.dataset.copyState === "copied") {
+            btn.textContent = t("code.copied");
+          } else if (btn.dataset.copyState === "failed") {
+            btn.textContent = t("code.failed");
+          } else {
+            btn.textContent = t("code.copy");
+          }
+        });
     });
+
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", initCodeCopyButtons, {
+        once: true,
+      });
+    } else {
+      initCodeCopyButtons();
+    }
+    document.addEventListener("astro:page-load", initCodeCopyButtons);
   </script>
 </Layout>

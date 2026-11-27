@@ -1,10 +1,11 @@
 ---
-import { getCollection, render } from "astro:content";
+import { render } from "astro:content";
 import MarkdownPostLayout from "../../layouts/MarkdownPostLayout.astro";
 import TableOfContents from "../../components/TableOfContents.astro";
+import { getPublishedPosts } from "../../utils/posts";
 
 export async function getStaticPaths() {
-  const posts = await getCollection("blog");
+  const posts = await getPublishedPosts();
   return posts.map((post) => ({
     params: { slug: post.id },
     props: { post },
@@ -12,12 +13,19 @@ export async function getStaticPaths() {
 }
 
 const { post } = Astro.props;
-const { Content, headings,remarkPluginFrontmatter } = await render(post);
+const { Content, headings, remarkPluginFrontmatter } = await render(post);
 ---
 
 <MarkdownPostLayout frontmatter={remarkPluginFrontmatter}>
   <Content />
-  <aside class="hidden lg:block fixed top-40 right-0 pr-1">
-    <TableOfContents headings={headings} />
-  </aside>
+  {
+    headings.some((h) => h.depth > 1 && h.depth < 4) && (
+      <aside
+        slot="aside"
+        class="hidden xl:block fixed top-32 left-[calc(50%+35.5ch+2rem)] w-56 2xl:w-60 z-30"
+      >
+        <TableOfContents headings={headings} />
+      </aside>
+    )
+  }
 </MarkdownPostLayout>
