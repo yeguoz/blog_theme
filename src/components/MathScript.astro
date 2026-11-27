@@ -1,0 +1,87 @@
+<script>
+  type KatexApi = {
+    render: (
+      tex: string,
+      element: HTMLElement,
+      options?: { displayMode?: boolean; throwOnError?: boolean },
+    ) => void;
+  };
+
+  const KATEX_CSS_CDNS = [
+    "https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.css",
+    "https://unpkg.com/katex@0.16.22/dist/katex.min.css",
+  ];
+
+  const KATEX_JS_CDNS = [
+    "https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.mjs",
+    "https://unpkg.com/katex@0.16.22/dist/katex.mjs",
+  ];
+
+  let katexPromise: Promise<KatexApi> | null = null;
+
+  function ensureKatexStylesheet() {
+    if (document.getElementById("katex-stylesheet")) return;
+    const link = document.createElement("link");
+    link.id = "katex-stylesheet";
+    link.rel = "stylesheet";
+    link.href = KATEX_CSS_CDNS[0];
+    link.onerror = () => {
+      if (link.href !== KATEX_CSS_CDNS[1]) {
+        link.href = KATEX_CSS_CDNS[1];
+      }
+    };
+    document.head.appendChild(link);
+  }
+
+  async function loadKatex(): Promise<KatexApi> {
+    if (!katexPromise) {
+      katexPromise = (async () => {
+        ensureKatexStylesheet();
+        let lastError: unknown;
+        for (const url of KATEX_JS_CDNS) {
+          try {
+            const mod = await import(/* @vite-ignore */ url);
+            return (mod.default ?? mod) as KatexApi;
+          } catch (err) {
+            lastError = err;
+          }
+        }
+        katexPromise = null;
+        throw lastError;
+      })();
+    }
+    return katexPromise;
+  }
+
+  async function initMath() {
+    const nodes = Array.from(
+      document.querySelectorAll<HTMLElement>(
+        ".math-inline[data-math]:not([data-math-rendered]), .math-display[data-math]:not([data-math-rendered])",
+      ),
+    );
+    if (nodes.length === 0) return;
+
+    try {
+      const katex = await loadKatex();
+      for (const el of nodes) {
+        const latex = el.dataset.math;
+        if (!latex) continue;
+        el.dataset.mathRendered = "true";
+        const displayMode = el.classList.contains("math-display");
+        katex.render(latex, el, {
+          displayMode,
+          throwOnError: false,
+        });
+      }
+    } catch (err) {
+      console.error("KaTeX failed to load:", err);
+    }
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initMath, { once: true });
+  } else {
+    initMath();
+  }
+  document.addEventListener("astro:page-load", initMath);
+</script>

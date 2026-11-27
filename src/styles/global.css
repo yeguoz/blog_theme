@@ -200,10 +200,203 @@ html {
   background-color: var(--bg-page);
   color: var(--text-primary);
   transition: background-color 0.3s ease, color 0.3s ease;
+  --content-max-width: 71ch;
+  --content-half-width: 35.5ch;
+  --prose-font-size: 1rem;
+}
+
+:root[data-content-width="narrow"] {
+  --content-max-width: 62ch;
+  --content-half-width: 31ch;
+}
+
+:root[data-content-width="default"] {
+  --content-max-width: 71ch;
+  --content-half-width: 35.5ch;
+}
+
+:root[data-content-width="wide"] {
+  --content-max-width: 82ch;
+  --content-half-width: 41ch;
+}
+
+:root[data-font-size="sm"] {
+  --prose-font-size: 0.9375rem;
+}
+
+:root[data-font-size="md"] {
+  --prose-font-size: 1rem;
+}
+
+:root[data-font-size="lg"] {
+  --prose-font-size: 1.09375rem;
 }
 
 body {
   margin: 0;
   width: 100%;
   min-height: 100vh;
+}
+
+/* Reading typography scale */
+.prose {
+  font-size: var(--prose-font-size);
+  max-width: none;
+}
+
+/* Dual Shiki light/dark code blocks */
+pre.astro-code {
+  border: 1px solid var(--border-subtle);
+  border-radius: 0.75rem;
+  background-color: var(--bg-surface) !important;
+  transition: background-color 0.3s ease, border-color 0.3s ease;
+}
+
+html.dark pre.astro-code {
+  background-color: var(--bg-surface) !important;
+}
+
+html.dark pre.astro-code,
+html.dark pre.astro-code span {
+  color: var(--shiki-dark) !important;
+}
+
+/* Heading anchor link */
+article :is(h2, h3)[id] {
+  position: relative;
+}
+
+.heading-anchor-btn {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 0.4rem;
+  font-weight: 400;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.85em;
+  color: var(--text-muted);
+  opacity: 0;
+  cursor: pointer;
+  border: 0;
+  background: transparent;
+  padding: 0 0.2rem;
+  transition: opacity 0.18s ease, color 0.18s ease;
+}
+
+article :is(h2, h3)[id]:hover .heading-anchor-btn,
+.heading-anchor-btn:focus-visible,
+.heading-anchor-btn[data-copied="true"] {
+  opacity: 1;
+}
+
+.heading-anchor-btn:hover,
+.heading-anchor-btn[data-copied="true"] {
+  color: var(--color-clay-500);
+}
+
+html.dark .heading-anchor-btn:hover,
+html.dark .heading-anchor-btn[data-copied="true"] {
+  color: var(--color-clay-400);
+}
+
+/* Zoomable images */
+article img {
+  cursor: zoom-in;
+}
+
+/* Markdown Callouts / Admonitions */
+.callout {
+  margin: 1.5rem 0;
+  padding: 0.9rem 1.1rem;
+  border-radius: 0.75rem;
+  border: 1px solid var(--border-subtle);
+  border-left-width: 3px;
+  background-color: var(--bg-surface);
+  font-style: normal;
+  transition: background-color 0.3s ease, border-color 0.3s ease;
+}
+
+.callout > :last-child {
+  margin-bottom: 0;
+}
+
+.callout > p {
+  margin-top: 0.4rem;
+  margin-bottom: 0.5rem;
+}
+
+.callout-title {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  margin-bottom: 0.35rem;
+}
+
+.callout-icon {
+  width: 1rem;
+  height: 1rem;
+  flex-shrink: 0;
+}
+
+.callout-note {
+  border-left-color: #517496;
+}
+.callout-note .callout-title {
+  color: #405E7C;
+}
+html.dark .callout-note .callout-title {
+  color: #82A8CC;
+}
+
+.callout-tip {
+  border-left-color: #517D63;
+}
+.callout-tip .callout-title {
+  color: #3F6650;
+}
+html.dark .callout-tip .callout-title {
+  color: #84B598;
+}
+
+.callout-important {
+  border-left-color: #7E639B;
+}
+.callout-important .callout-title {
+  color: #674F82;
+}
+html.dark .callout-important .callout-title {
+  color: #B49CD4;
+}
+
+.callout-warning {
+  border-left-color: #B8843B;
+}
+.callout-warning .callout-title {
+  color: #96692A;
+}
+html.dark .callout-warning .callout-title {
+  color: #DFB06A;
+}
+
+.callout-caution {
+  border-left-color: var(--color-clay-500);
+}
+.callout-caution .callout-title {
+  color: var(--color-clay-600);
+}
+html.dark .callout-caution .callout-title {
+  color: var(--color-clay-400);
+}
+
+/* KaTeX math containers */
+.math-display {
+  padding: 0.5rem 0;
+  color: var(--text-primary);
+}
+.math-inline {
+  color: var(--text-primary);
 }
