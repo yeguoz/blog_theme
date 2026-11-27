@@ -1,21 +1,19 @@
 ---
-import { getCollection } from "astro:content";
 import Layout from "../../layouts/Layout.astro";
 import ArticleList from "../../components/ArticleList.astro";
+import { getPublishedPosts } from "../../utils/posts";
 
 export async function getStaticPaths() {
-  const posts = await getCollection("blog");
-  // 收集所有 posts 的 tags，展平为一维数组并去重
+  const posts = await getPublishedPosts();
   const uniqueTags = [
     ...new Set(posts.flatMap((post) => post.data.tags || [])),
   ];
-  // 为每个唯一 tag 生成路径，并传递该 tag 下的所有文章
+
   return uniqueTags.map((tag) => {
     const tagPosts = posts.filter((post) => post.data.tags?.includes(tag));
     return {
       params: { tag },
       props: {
-        posts: posts.filter((post) => post.data.tags?.includes(tag)),
         totalPosts: tagPosts.length,
       },
     };
@@ -26,11 +24,17 @@ const { tag } = Astro.params;
 const { totalPosts } = Astro.props;
 ---
 
-<Layout>
-  <p
-    class="text-sm font-semibold mb-2 flex items-center gap-1 text-clay-500 dark:text-clay-300"
-  >
-    共 <span class="font-bold">{totalPosts}</span> 篇文章
-  </p>
+<Layout title={`#${tag} · Your Blog`}>
+  <div class="flex items-baseline justify-between mb-4 px-1">
+    <h1 class="text-xl font-bold text-[var(--text-primary)]">
+      <span class="text-clay-500 dark:text-clay-400 mr-1">#</span>{tag}
+    </h1>
+    <p
+      data-i18n-post-count={totalPosts}
+      class="text-xs font-mono text-[var(--text-muted)]"
+    >
+      {totalPosts} {totalPosts === 1 ? "post" : "posts"}
+    </p>
+  </div>
   <ArticleList tag={tag} />
 </Layout>

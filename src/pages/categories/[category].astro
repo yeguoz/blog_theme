@@ -1,18 +1,14 @@
 ---
-import { getCollection } from "astro:content";
 import Layout from "../../layouts/Layout.astro";
 import ArticleList from "../../components/ArticleList.astro";
+import { getPublishedPosts } from "../../utils/posts";
 
 export async function getStaticPaths() {
-  const posts = await getCollection("blog");
-  // 收集所有唯一分类
+  const posts = await getPublishedPosts();
   const uniqueCategories = [
-    ...new Set(
-      posts.map((post) => post.data.category).filter(Boolean), // 过滤掉空分类
-    ),
+    ...new Set(posts.map((post) => post.data.category).filter(Boolean)),
   ];
 
-  // 为每个分类生成路径，并计算该分类下的文章数量
   return uniqueCategories.map((category) => {
     const categoryPosts = posts.filter(
       (post) => post.data.category === category,
@@ -21,7 +17,6 @@ export async function getStaticPaths() {
       params: { category },
       props: {
         totalPosts: categoryPosts.length,
-        posts: categoryPosts,
       },
     };
   });
@@ -31,11 +26,17 @@ const { category } = Astro.params;
 const { totalPosts } = Astro.props;
 ---
 
-<Layout>
-  <p
-    class="text-sm font-semibold mb-2 flex items-center gap-1 text-clay-500 dark:text-clay-300"
-  >
-    共 <span class="font-bold">{totalPosts}</span> 篇文章
-  </p>
+<Layout title={`${category} · Your Blog`}>
+  <div class="flex items-baseline justify-between mb-4 px-1">
+    <h1 class="text-xl font-bold text-[var(--text-primary)]">
+      {category}
+    </h1>
+    <p
+      data-i18n-post-count={totalPosts}
+      class="text-xs font-mono text-[var(--text-muted)]"
+    >
+      {totalPosts} {totalPosts === 1 ? "post" : "posts"}
+    </p>
+  </div>
   <ArticleList category={category} />
 </Layout>
