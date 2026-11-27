@@ -1,6 +1,7 @@
 ---
 import Layout from "../../layouts/Layout.astro";
 import ArticleList from "../../components/ArticleList.astro";
+import { SITE } from "../../site.config";
 import { getPublishedPosts } from "../../utils/posts";
 
 export async function getStaticPaths() {
@@ -24,7 +25,7 @@ const { tag } = Astro.params;
 const { totalPosts } = Astro.props;
 ---
 
-<Layout title={`#${tag} · Your Blog`}>
+<Layout title={`#${tag} · ${SITE.title}`}>
   <div class="flex items-baseline justify-between mb-4 px-1">
     <h1 class="text-xl font-bold text-[var(--text-primary)]">
       <span class="text-clay-500 dark:text-clay-400 mr-1">#</span>{tag}

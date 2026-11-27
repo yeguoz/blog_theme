@@ -3,33 +3,89 @@ import FloatingNav from "../components/FloatingNav.astro";
 import Footer from "../components/Footer.astro";
 import Header from "../components/Header.astro";
 import SearchModal from "../components/SearchModal.astro";
+import { SITE } from "../site.config";
 import "../styles/global.css";
 
 interface Props {
   title?: string;
   description?: string;
+  type?: "website" | "article";
+  pubDate?: string;
 }
 
-const { title = "Your Blog", description = "A minimal Astro blog theme" } =
-  Astro.props;
+const {
+  title = SITE.title,
+  description = SITE.description,
+  type = "website",
+  pubDate,
+} = Astro.props;
+
+const canonicalUrl = new URL(
+  Astro.url.pathname,
+  Astro.site ?? SITE.siteUrl,
+).toString();
 ---
 
 <!doctype html>
-<html lang="en">
+<html lang={SITE.i18n.defaultLocale} data-palette={SITE.palette.defaultPalette}>
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content={description} />
+    <meta name="author" content={SITE.author} />
+    <link rel="canonical" href={canonicalUrl} />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    {
+      SITE.rss && (
+        <link
+          rel="alternate"
+          type="application/rss+xml"
+          title={`${SITE.title} RSS`}
+          href="/rss.xml"
+        />
+      )
+    }
+
+    <!-- OpenGraph & Twitter -->
+    <meta property="og:type" content={type} />
+    <meta property="og:site_name" content={SITE.title} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonicalUrl} />
+    {pubDate && <meta property="article:published_time" content={pubDate} />}
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+
     <meta name="generator" content={Astro.generator} />
     <title>{title}</title>
-    <script is:inline>
+    <script
+      is:inline
+      define:vars={{
+        paletteEnabled: SITE.palette.enabled,
+        defaultPalette: SITE.palette.defaultPalette,
+        allowedPalettes: SITE.palette.palettes,
+        i18nEnabled: SITE.i18n.enabled,
+        defaultLocale: SITE.i18n.defaultLocale,
+        allowedLocales: SITE.i18n.locales,
+      }}
+    >
       (function applyAppearance() {
-        const validPalettes = ["classic", "clay", "sage", "slate", "ink"];
-        const validLocales = ["en", "zh-CN", "zh-TW", "ja", "ko"];
+        const validPalettes =
+          Array.isArray(allowedPalettes) && allowedPalettes.length > 0
+            ? allowedPalettes
+            : [defaultPalette || "classic"];
+        const validLocales =
+          Array.isArray(allowedLocales) && allowedLocales.length > 0
+            ? allowedLocales
+            : [defaultLocale || "en"];
+        const validSizes = ["sm", "md", "lg"];
+        const validWidths = ["narrow", "default", "wide"];
         let theme = "light";
-        let palette = "classic";
-        let locale = "en";
+        let palette = defaultPalette || "classic";
+        let locale = defaultLocale || "en";
+        let fontSize = "md";
+        let contentWidth = "default";
         try {
           const savedTheme = localStorage.getItem("theme");
           if (savedTheme === "dark" || savedTheme === "light") {
@@ -41,26 +97,45 @@ const { title = "Your Blog", description = "A minimal Astro blog theme" } =
             theme = "dark";
           }
 
-          const savedPalette = localStorage.getItem("palette");
-          if (savedPalette && validPalettes.includes(savedPalette)) {
-            palette = savedPalette;
+          if (paletteEnabled) {
+            const savedPalette = localStorage.getItem("palette");
+            if (savedPalette && validPalettes.includes(savedPalette)) {
+              palette = savedPalette;
+            }
           }
 
-          const savedLocale = localStorage.getItem("locale");
-          if (savedLocale && validLocales.includes(savedLocale)) {
-            locale = savedLocale;
+          if (i18nEnabled) {
+            const savedLocale = localStorage.getItem("locale");
+            if (savedLocale && validLocales.includes(savedLocale)) {
+              locale = savedLocale;
+            }
+          }
+
+          const savedSize = localStorage.getItem("fontSize");
+          if (savedSize && validSizes.includes(savedSize)) {
+            fontSize = savedSize;
+          }
+
+          const savedWidth = localStorage.getItem("contentWidth");
+          if (savedWidth && validWidths.includes(savedWidth)) {
+            contentWidth = savedWidth;
           }
         } catch {}
 
-        document.documentElement.classList.toggle("dark", theme === "dark");
-        document.documentElement.dataset.palette = palette;
-        document.documentElement.dataset.locale = locale;
-        document.documentElement.lang = locale;
+        const root = document.documentElement;
+        root.classList.toggle("dark", theme === "dark");
+        root.dataset.palette = palette;
+        root.dataset.locale = locale;
+        root.dataset.fontSize = fontSize;
+        root.dataset.contentWidth = contentWidth;
+        root.lang = locale;
       })();
     </script>
   </head>
   <body class="antialiased">
-    <div class="flex flex-col min-h-screen mx-auto max-w-[71ch] px-4 py-4">
+    <div
+      class="flex flex-col min-h-screen mx-auto max-w-[var(--content-max-width)] px-4 py-4 transition-[max-width] duration-300"
+    >
       <Header />
       <main class="flex-1 mt-3 mb-6">
         <slot />

@@ -1,5 +1,6 @@
 ---
 import Layout from "../../layouts/Layout.astro";
+import { SITE } from "../../site.config";
 import { getPublishedPosts } from "../../utils/posts";
 
 const posts = await getPublishedPosts();
@@ -20,7 +21,7 @@ const tags = Object.entries(tagMap)
   .sort((a, b) => b.count - a.count);
 ---
 
-<Layout title="Tags · Your Blog">
+<Layout title={`Tags · ${SITE.title}`}>
   <div class="max-w-3xl mx-auto pt-2">
     <p
       class="text-xs tracking-wider font-mono font-semibold mb-4 flex items-center gap-1 text-clay-500 dark:text-clay-400"
