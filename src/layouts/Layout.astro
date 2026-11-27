@@ -2,35 +2,88 @@
 import FloatingNav from "../components/FloatingNav.astro";
 import Footer from "../components/Footer.astro";
 import Header from "../components/Header.astro";
+import SearchModal from "../components/SearchModal.astro";
 import "../styles/global.css";
+
+interface Props {
+  title?: string;
+  description?: string;
+}
+
+const { title = "Your Blog", description = "A minimal Astro blog theme" } =
+  Astro.props;
 ---
 
 <!doctype html>
-<html lang="en" class="min-w-86">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content={description} />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="generator" content={Astro.generator} />
-    <title>Your Blog</title>
+    <title>{title}</title>
     <script is:inline>
-      (function applyTheme() {
-        if (typeof localStorage !== "undefined") {
-          const savedTheme = localStorage.getItem("theme") || "light";
-          const isDark = savedTheme === "dark";
-          document.documentElement.classList.toggle("dark", isDark);
-        }
+      (function applyAppearance() {
+        const validPalettes = ["classic", "clay", "sage", "slate", "ink"];
+        const validLocales = ["en", "zh-CN", "zh-TW", "ja", "ko"];
+        let theme = "light";
+        let palette = "classic";
+        let locale = "en";
+        try {
+          const savedTheme = localStorage.getItem("theme");
+          if (savedTheme === "dark" || savedTheme === "light") {
+            theme = savedTheme;
+          } else if (
+            window.matchMedia &&
+            window.matchMedia("(prefers-color-scheme: dark)").matches
+          ) {
+            theme = "dark";
+          }
+
+          const savedPalette = localStorage.getItem("palette");
+          if (savedPalette && validPalettes.includes(savedPalette)) {
+            palette = savedPalette;
+          }
+
+          const savedLocale = localStorage.getItem("locale");
+          if (savedLocale && validLocales.includes(savedLocale)) {
+            locale = savedLocale;
+          }
+        } catch {}
+
+        document.documentElement.classList.toggle("dark", theme === "dark");
+        document.documentElement.dataset.palette = palette;
+        document.documentElement.dataset.locale = locale;
+        document.documentElement.lang = locale;
       })();
     </script>
   </head>
-  <body>
+  <body class="antialiased">
     <div class="flex flex-col min-h-screen mx-auto max-w-[71ch] px-4 py-4">
       <Header />
-      <main class="flex-1 mt-3 mb-5">
+      <main class="flex-1 mt-3 mb-6">
         <slot />
-        <Footer />
       </main>
+      <Footer />
     </div>
     <FloatingNav />
+    <SearchModal />
+    <script>
+      import { applyTranslationsToDOM } from "../i18n/client";
+
+      if (document.readyState === "loading") {
+        document.addEventListener(
+          "DOMContentLoaded",
+          () => applyTranslationsToDOM(),
+          { once: true },
+        );
+      } else {
+        applyTranslationsToDOM();
+      }
+      document.addEventListener("astro:page-load", () =>
+        applyTranslationsToDOM(),
+      );
+    </script>
   </body>
 </html>
