@@ -88,6 +88,7 @@
 <script>
   import { getActiveLocale, LOCALE_CHANGE_EVENT, t } from "../i18n/client";
   import { formatLocalizedDate } from "../i18n/translations";
+  import { getPostUrl } from "../utils/url";
 
   type SearchItem = {
     slug: string;
@@ -286,7 +287,7 @@
 
           return `
             <a
-              href="/posts/${encodeURIComponent(item.slug)}"
+              href="${getPostUrl(item.slug)}"
               role="option"
               aria-selected="false"
               data-search-result
@@ -392,7 +393,7 @@
         const selected = currentMatches[activeIndex];
         if (selected) {
           e.preventDefault();
-          window.location.href = `/posts/${encodeURIComponent(selected.slug)}`;
+          window.location.href = getPostUrl(selected.slug);
         }
       }
     });

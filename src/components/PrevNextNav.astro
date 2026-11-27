@@ -1,4 +1,6 @@
 ---
+import { getPostUrl } from "../utils/url";
+
 export interface PostLink {
   slug: string;
   title: string;
@@ -20,7 +22,7 @@ const { prevPost, nextPost } = Astro.props;
     >
       {prevPost ? (
         <a
-          href={`/posts/${encodeURIComponent(prevPost.slug)}`}
+          href={getPostUrl(prevPost.slug)}
           class="group flex flex-col gap-1 p-4 rounded-xl border border-[var(--border-subtle)]
             bg-[var(--bg-surface)] hover:bg-[var(--bg-surface-hover)]
             hover:border-clay-300 dark:hover:border-clay-700
@@ -45,7 +47,7 @@ const { prevPost, nextPost } = Astro.props;
 
       {nextPost && (
         <a
-          href={`/posts/${encodeURIComponent(nextPost.slug)}`}
+          href={getPostUrl(nextPost.slug)}
           class="group flex flex-col items-end text-right gap-1 p-4 rounded-xl border border-[var(--border-subtle)]
             bg-[var(--bg-surface)] hover:bg-[var(--bg-surface-hover)]
             hover:border-clay-300 dark:hover:border-clay-700

@@ -6,6 +6,7 @@ import {
   getPublishedPosts,
   groupPostsByYear,
 } from "../../utils/posts";
+import { getPostUrl } from "../../utils/url";
 
 const posts = await getPublishedPosts();
 const groups = groupPostsByYear(posts);
@@ -45,7 +46,7 @@ const groups = groupPostsByYear(posts);
                 {group.posts.map((post) => (
                   <li>
                     <a
-                      href={`/posts/${encodeURIComponent(post.id)}`}
+                      href={getPostUrl(post.id)}
                       class="group relative flex flex-col sm:flex-row sm:items-baseline gap-1 sm:gap-4 py-2 px-3 rounded-lg
                         hover:bg-[var(--bg-surface)] transition-colors duration-200"
                     >

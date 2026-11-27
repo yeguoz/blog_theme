@@ -1,6 +1,7 @@
 import type { APIRoute } from "astro";
 import { SITE } from "../site.config";
 import { getPublishedPosts } from "../utils/posts";
+import { getPostUrl } from "../utils/url";
 
 export const GET: APIRoute = async ({ site }) => {
   const baseUrl = (site?.toString() ?? SITE.siteUrl).replace(/\/$/, "");
@@ -32,7 +33,7 @@ export const GET: APIRoute = async ({ site }) => {
       ? [{ loc: `${baseUrl}/about`, lastmod: latestDate }]
       : []),
     ...posts.map((post) => ({
-      loc: `${baseUrl}/posts/${encodeURIComponent(post.id)}`,
+      loc: `${baseUrl}${getPostUrl(post.id)}`,
       lastmod: post.data.pubDate.toISOString(),
     })),
     ...uniqueCategories.map((cat) => ({

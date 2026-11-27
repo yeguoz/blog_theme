@@ -1,5 +1,6 @@
 ---
 import { formatPostDate } from "../utils/posts";
+import { getPostUrl } from "../utils/url";
 
 export interface RelatedPostItem {
   slug: string;
@@ -34,7 +35,7 @@ const { posts = [] } = Astro.props;
           return (
             <li>
               <a
-                href={`/posts/${encodeURIComponent(post.slug)}`}
+                href={getPostUrl(post.slug)}
                 class="group flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-1 px-3.5 py-2.5 rounded-xl
                   border border-transparent hover:border-[var(--border-subtle)]
                   hover:bg-[var(--bg-surface)] transition-all duration-200"

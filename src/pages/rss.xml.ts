@@ -1,6 +1,7 @@
 import type { APIRoute } from "astro";
 import { SITE } from "../site.config";
 import { getPublishedPosts } from "../utils/posts";
+import { getPostUrl } from "../utils/url";
 
 function escapeXml(value: string): string {
   return value
@@ -17,7 +18,7 @@ export const GET: APIRoute = async ({ site }) => {
 
   const items = posts
     .map((post) => {
-      const link = `${baseUrl}/posts/${encodeURIComponent(post.id)}`;
+      const link = `${baseUrl}${getPostUrl(post.id)}`;
       const pubDate = post.data.pubDate.toUTCString();
       const categories = [post.data.category, ...(post.data.tags ?? [])]
         .filter(Boolean)
