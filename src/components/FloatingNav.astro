@@ -1,51 +1,19 @@
 ---
+import { PALETTE_OPTIONS } from "../config/palettes";
 import { LOCALE_OPTIONS } from "../i18n/translations";
+import { SITE } from "../site.config";
 
 const pathname = Astro.url.pathname;
 const isHome = pathname === "/" || pathname === "";
-
-const palettes = [
-  {
-    id: "classic",
-    i18nKey: "palette.classic",
-    label: "Classic Sand",
-    light: "#F3E8DB",
-    dark: "#221D19",
-    accent: "#C15C42",
-  },
-  {
-    id: "clay",
-    i18nKey: "palette.clay",
-    label: "Soft Clay",
-    light: "#F3EFEA",
-    dark: "#1E1C1A",
-    accent: "#B5654D",
-  },
-  {
-    id: "sage",
-    i18nKey: "palette.sage",
-    label: "Soft Sage",
-    light: "#EEF2EE",
-    dark: "#191E1B",
-    accent: "#517D63",
-  },
-  {
-    id: "slate",
-    i18nKey: "palette.slate",
-    label: "Mist Slate",
-    light: "#EEF1F5",
-    dark: "#191D23",
-    accent: "#517496",
-  },
-  {
-    id: "ink",
-    i18nKey: "palette.ink",
-    label: "Warm Ink",
-    light: "#F1F0ED",
-    dark: "#1B1B1A",
-    accent: "#6E685F",
-  },
-];
+const enabledPalettes = PALETTE_OPTIONS.filter((p) =>
+  SITE.palette.palettes.includes(p.id),
+);
+const showPaletteOptions = SITE.palette.enabled && enabledPalettes.length > 1;
+const enabledLocaleOptions = LOCALE_OPTIONS.filter((loc) =>
+  SITE.i18n.locales.includes(loc.id),
+);
+const showLocaleSwitcher =
+  SITE.i18n.enabled && enabledLocaleOptions.length > 1;
 ---
 
 <nav
@@ -87,82 +55,170 @@ const palettes = [
         </button>
       </div>
 
-      <div class="flex flex-col gap-1">
-        {
-          palettes.map((p) => (
-            <button
-              type="button"
-              data-palette-option={p.id}
-              aria-pressed="false"
-              class="palette-option flex items-center gap-2.5 w-full px-2.5 py-1.5 rounded-xl text-left text-xs cursor-pointer
-                border border-transparent
-                hover:bg-[var(--bg-surface-hover)]
-                text-[var(--text-secondary)]
-                transition-all duration-150"
-            >
-              <span
-                class="relative shrink-0 w-4 h-4 rounded-full overflow-hidden ring-1 ring-black/10 dark:ring-white/15"
-                style={`background: linear-gradient(135deg, ${p.light} 48%, ${p.dark} 52%);`}
-                aria-hidden="true"
+      {
+        showPaletteOptions && (
+          <div class="flex flex-col gap-1">
+            {enabledPalettes.map((p) => (
+              <button
+                type="button"
+                data-palette-option={p.id}
+                aria-pressed="false"
+                class="palette-option flex items-center gap-2.5 w-full px-2.5 py-1.5 rounded-xl text-left text-xs cursor-pointer
+                  border border-transparent
+                  hover:bg-[var(--bg-surface-hover)]
+                  text-[var(--text-secondary)]
+                  transition-all duration-150"
               >
                 <span
-                  class="absolute inset-1 rounded-full"
-                  style={`background-color: ${p.accent};`}
-                />
-              </span>
-              <span class="whitespace-nowrap" data-i18n={p.i18nKey}>
-                {p.label}
-              </span>
+                  class="relative shrink-0 w-4 h-4 rounded-full overflow-hidden ring-1 ring-black/10 dark:ring-white/15"
+                  style={`background: linear-gradient(135deg, ${p.light} 48%, ${p.dark} 52%);`}
+                  aria-hidden="true"
+                >
+                  <span
+                    class="absolute inset-1 rounded-full"
+                    style={`background-color: ${p.accent};`}
+                  />
+                </span>
+                <span class="whitespace-nowrap" data-i18n={p.i18nKey}>
+                  {p.label}
+                </span>
+              </button>
+            ))}
+          </div>
+        )
+      }
+
+      <!-- Font Size & Reading Width -->
+      <div
+        class:list={[
+          "space-y-2",
+          showPaletteOptions && "mt-2.5 pt-2.5 border-t border-[var(--border-subtle)]",
+        ]}
+      >
+        <div class="flex items-center justify-between gap-2 px-0.5">
+          <span
+            data-i18n="floating.fontSize"
+            class="text-[11px] text-[var(--text-muted)]"
+          >
+            Font
+          </span>
+          <div class="inline-flex items-center gap-1">
+            <button
+              type="button"
+              data-font-size-option="sm"
+              data-i18n="floating.sizeSm"
+              aria-pressed="false"
+              class="reading-opt px-2 py-0.5 rounded-md text-[11px] font-mono cursor-pointer border border-transparent hover:bg-[var(--bg-surface-hover)] text-[var(--text-secondary)] transition-colors"
+            >
+              S
             </button>
-          ))
-        }
+            <button
+              type="button"
+              data-font-size-option="md"
+              data-i18n="floating.sizeMd"
+              aria-pressed="false"
+              class="reading-opt px-2 py-0.5 rounded-md text-[11px] font-mono cursor-pointer border border-transparent hover:bg-[var(--bg-surface-hover)] text-[var(--text-secondary)] transition-colors"
+            >
+              M
+            </button>
+            <button
+              type="button"
+              data-font-size-option="lg"
+              data-i18n="floating.sizeLg"
+              aria-pressed="false"
+              class="reading-opt px-2 py-0.5 rounded-md text-[11px] font-mono cursor-pointer border border-transparent hover:bg-[var(--bg-surface-hover)] text-[var(--text-secondary)] transition-colors"
+            >
+              L
+            </button>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between gap-2 px-0.5">
+          <span
+            data-i18n="floating.width"
+            class="text-[11px] text-[var(--text-muted)]"
+          >
+            Width
+          </span>
+          <div class="inline-flex items-center gap-1">
+            <button
+              type="button"
+              data-width-option="narrow"
+              data-i18n="floating.widthNarrow"
+              aria-pressed="false"
+              class="reading-opt px-2 py-0.5 rounded-md text-[11px] font-mono cursor-pointer border border-transparent hover:bg-[var(--bg-surface-hover)] text-[var(--text-secondary)] transition-colors"
+            >
+              S
+            </button>
+            <button
+              type="button"
+              data-width-option="default"
+              data-i18n="floating.widthDefault"
+              aria-pressed="false"
+              class="reading-opt px-2 py-0.5 rounded-md text-[11px] font-mono cursor-pointer border border-transparent hover:bg-[var(--bg-surface-hover)] text-[var(--text-secondary)] transition-colors"
+            >
+              M
+            </button>
+            <button
+              type="button"
+              data-width-option="wide"
+              data-i18n="floating.widthWide"
+              aria-pressed="false"
+              class="reading-opt px-2 py-0.5 rounded-md text-[11px] font-mono cursor-pointer border border-transparent hover:bg-[var(--bg-surface-hover)] text-[var(--text-secondary)] transition-colors"
+            >
+              L
+            </button>
+          </div>
+        </div>
       </div>
     </div>
 
     <!-- Language Popover -->
-    <div
-      id="locale-popover"
-      role="dialog"
-      data-i18n-aria-label="floating.languageAria"
-      aria-label="Switch language"
-      hidden
-      class="absolute left-full bottom-0 ml-2.5 lg:ml-3 w-44 p-2.5 rounded-2xl
-        bg-[var(--bg-surface)]/95 backdrop-blur-md
-        border border-[var(--border-subtle)]
-        shadow-lg shadow-black/10 dark:shadow-black/35
-        transition-all duration-200"
-    >
-      <div class="flex items-center justify-between mb-2 px-1">
-        <span
-          data-i18n="floating.languageTitle"
-          class="text-xs font-medium text-[var(--text-secondary)]"
+    {
+      showLocaleSwitcher && (
+        <div
+          id="locale-popover"
+          role="dialog"
+          data-i18n-aria-label="floating.languageAria"
+          aria-label="Switch language"
+          hidden
+          class="absolute left-full bottom-0 ml-2.5 lg:ml-3 w-44 p-2.5 rounded-2xl
+            bg-[var(--bg-surface)]/95 backdrop-blur-md
+            border border-[var(--border-subtle)]
+            shadow-lg shadow-black/10 dark:shadow-black/35
+            transition-all duration-200"
         >
-          Language
-        </span>
-      </div>
-
-      <div class="flex flex-col gap-1">
-        {
-          LOCALE_OPTIONS.map((loc) => (
-            <button
-              type="button"
-              data-locale-option={loc.id}
-              aria-pressed="false"
-              class="locale-option flex items-center justify-between gap-2 w-full px-2.5 py-1.5 rounded-xl text-left text-xs cursor-pointer
-                border border-transparent
-                hover:bg-[var(--bg-surface-hover)]
-                text-[var(--text-secondary)]
-                transition-all duration-150"
+          <div class="flex items-center justify-between mb-2 px-1">
+            <span
+              data-i18n="floating.languageTitle"
+              class="text-xs font-medium text-[var(--text-secondary)]"
             >
-              <span class="whitespace-nowrap">{loc.label}</span>
-              <span class="text-[10px] font-mono text-[var(--text-muted)]">
-                {loc.short}
-              </span>
-            </button>
-          ))
-        }
-      </div>
-    </div>
+              Language
+            </span>
+          </div>
+
+          <div class="flex flex-col gap-1">
+            {enabledLocaleOptions.map((loc) => (
+              <button
+                type="button"
+                data-locale-option={loc.id}
+                aria-pressed="false"
+                class="locale-option flex items-center justify-between gap-2 w-full px-2.5 py-1.5 rounded-xl text-left text-xs cursor-pointer
+                  border border-transparent
+                  hover:bg-[var(--bg-surface-hover)]
+                  text-[var(--text-secondary)]
+                  transition-all duration-150"
+              >
+                <span class="whitespace-nowrap">{loc.label}</span>
+                <span class="text-[10px] font-mono text-[var(--text-muted)]">
+                  {loc.short}
+                </span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )
+    }
 
     <!-- Bottom-left Floating Capsule -->
     <div
@@ -286,54 +342,60 @@ const palettes = [
         </span>
       </button>
 
-      <span
-        class="w-3.5 lg:w-4 h-px bg-[var(--border-subtle)]"
-        aria-hidden="true"
-      ></span>
+      {
+        showLocaleSwitcher && (
+          <>
+            <span
+              class="w-3.5 lg:w-4 h-px bg-[var(--border-subtle)]"
+              aria-hidden="true"
+            />
 
-      <!-- Language Trigger -->
-      <button
-        id="locale-trigger"
-        type="button"
-        data-i18n-aria-label="floating.languageAria"
-        aria-label="Switch language"
-        aria-expanded="false"
-        aria-controls="locale-popover"
-        class="group relative flex items-center justify-center w-8 h-8 lg:w-9 lg:h-9 rounded-full cursor-pointer
-          text-[var(--text-secondary)]
-          hover:text-clay-600 dark:hover:text-clay-400
-          hover:bg-[var(--bg-surface-hover)]
-          focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay-500/50
-          transition-all duration-200"
-      >
-        <svg
-          class="w-3.5 h-3.5 lg:w-4 lg:h-4 transition-transform duration-200 group-hover:scale-105"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          aria-hidden="true"
-        >
-          <circle cx="12" cy="12" r="10"></circle>
-          <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"></path>
-          <path d="M2 12h20"></path>
-        </svg>
+            <!-- Language Trigger -->
+            <button
+              id="locale-trigger"
+              type="button"
+              data-i18n-aria-label="floating.languageAria"
+              aria-label="Switch language"
+              aria-expanded="false"
+              aria-controls="locale-popover"
+              class="group relative flex items-center justify-center w-8 h-8 lg:w-9 lg:h-9 rounded-full cursor-pointer
+                text-[var(--text-secondary)]
+                hover:text-clay-600 dark:hover:text-clay-400
+                hover:bg-[var(--bg-surface-hover)]
+                focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay-500/50
+                transition-all duration-200"
+            >
+              <svg
+                class="w-3.5 h-3.5 lg:w-4 lg:h-4 transition-transform duration-200 group-hover:scale-105"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <circle cx="12" cy="12" r="10" />
+                <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" />
+                <path d="M2 12h20" />
+              </svg>
 
-        <span
-          data-i18n="floating.language"
-          class="hidden lg:block group-aria-expanded:hidden pointer-events-none absolute left-full ml-3 px-2 py-1 rounded-md text-xs font-mono whitespace-nowrap
-            bg-[var(--bg-surface)]/95 text-[var(--text-primary)]
-            border border-[var(--border-subtle)] shadow-xs
-            opacity-0 -translate-x-1
-            group-hover:opacity-100 group-hover:translate-x-0
-            group-focus-visible:opacity-100 group-focus-visible:translate-x-0
-            transition-all duration-200"
-        >
-          Language
-        </span>
-      </button>
+              <span
+                data-i18n="floating.language"
+                class="hidden lg:block group-aria-expanded:hidden pointer-events-none absolute left-full ml-3 px-2 py-1 rounded-md text-xs font-mono whitespace-nowrap
+                  bg-[var(--bg-surface)]/95 text-[var(--text-primary)]
+                  border border-[var(--border-subtle)] shadow-xs
+                  opacity-0 -translate-x-1
+                  group-hover:opacity-100 group-hover:translate-x-0
+                  group-focus-visible:opacity-100 group-focus-visible:translate-x-0
+                  transition-all duration-200"
+              >
+                Language
+              </span>
+            </button>
+          </>
+        )
+      }
 
       <span
         class="w-3.5 lg:w-4 h-px bg-[var(--border-subtle)]"
@@ -396,6 +458,7 @@ const palettes = [
     setActiveLocale,
   } from "../i18n/client";
   import { isLocale } from "../i18n/translations";
+  import { SITE } from "../site.config";
 
   const CIRCUMFERENCE = 2 * Math.PI * 16;
 
@@ -462,11 +525,30 @@ const palettes = [
     };
 
     const syncActivePalette = () => {
-      const active = document.documentElement.dataset.palette || "classic";
+      const active =
+        document.documentElement.dataset.palette || SITE.palette.defaultPalette;
       document
         .querySelectorAll<HTMLButtonElement>("[data-palette-option]")
         .forEach((btn) =>
           syncOptionState(btn, btn.dataset.paletteOption === active),
+        );
+    };
+
+    const syncReadingControls = () => {
+      const activeSize = document.documentElement.dataset.fontSize || "md";
+      const activeWidth =
+        document.documentElement.dataset.contentWidth || "default";
+
+      document
+        .querySelectorAll<HTMLButtonElement>("[data-font-size-option]")
+        .forEach((btn) =>
+          syncOptionState(btn, btn.dataset.fontSizeOption === activeSize),
+        );
+
+      document
+        .querySelectorAll<HTMLButtonElement>("[data-width-option]")
+        .forEach((btn) =>
+          syncOptionState(btn, btn.dataset.widthOption === activeWidth),
         );
     };
 
@@ -517,6 +599,7 @@ const palettes = [
       if (willOpen) {
         setPanelState(palettePopover, paletteTrigger, true);
         syncActivePalette();
+        syncReadingControls();
       }
     });
 
@@ -534,12 +617,38 @@ const palettes = [
       .querySelectorAll<HTMLButtonElement>("[data-palette-option]")
       .forEach((btn) => {
         btn.addEventListener("click", () => {
-          const next = btn.dataset.paletteOption || "classic";
+          const next = btn.dataset.paletteOption || SITE.palette.defaultPalette;
           document.documentElement.dataset.palette = next;
           try {
             localStorage.setItem("palette", next);
           } catch {}
           syncActivePalette();
+        });
+      });
+
+    document
+      .querySelectorAll<HTMLButtonElement>("[data-font-size-option]")
+      .forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const next = btn.dataset.fontSizeOption || "md";
+          document.documentElement.dataset.fontSize = next;
+          try {
+            localStorage.setItem("fontSize", next);
+          } catch {}
+          syncReadingControls();
+        });
+      });
+
+    document
+      .querySelectorAll<HTMLButtonElement>("[data-width-option]")
+      .forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const next = btn.dataset.widthOption || "default";
+          document.documentElement.dataset.contentWidth = next;
+          try {
+            localStorage.setItem("contentWidth", next);
+          } catch {}
+          syncReadingControls();
         });
       });
 
@@ -595,6 +704,7 @@ const palettes = [
 
     window.addEventListener(LOCALE_CHANGE_EVENT, syncActiveLocale);
     syncActivePalette();
+    syncReadingControls();
     syncActiveLocale();
   }
 
